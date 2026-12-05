@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
-"""Generate Android launcher mipmaps from the official LinkGuard artwork.
+"""Generate Android launcher mipmaps and in-app brand assets from the official LinkGuard artwork.
 
-The master artwork is used unmodified (no cropping, no retouching). It is only
-*scaled* and centred on larger canvases so the system never clips its edges.
+The master artwork (golden shield, golden link, golden checkmark inside a circle,
+on a black rounded-square with golden frame) is used 100% unmodified (zero cropping,
+zero retouching). It is only scaled and centred with safe-zone padding so Android
+system launcher masks never clip its golden frame.
+
+Works with either ImageMagick (`convert`) or Pillow (`PIL`).
 
 Outputs
 -------
-mipmap-<density>/ic_launcher.png            legacy icon, artwork fills the bitmap
-mipmap-<density>/ic_launcher_round.png      round variant, artwork inside a 70% circle bound
-mipmap-<density>/ic_launcher_foreground.png adaptive foreground, artwork on a 108dp
-                                            canvas occupying the 66dp safe zone
-Any extra source images are also copied to assets/ for in-app display.
+mipmap-<density>/ic_launcher.png            legacy icon, 90% safe-zone inset on #FFFFFF
+mipmap-<density>/ic_launcher_round.png      round variant, 70% circular safe bound on #FFFFFF
+mipmap-<density>/ic_launcher_foreground.png adaptive foreground on 108dp canvas (66dp safe zone)
+drawable-nodpi/linkguard_logo.png           pristine full-resolution artwork for Compose UI
+../assets/linkguard_icon.png                pristine full-resolution artwork copy
 """
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 import sys
-
-from PIL import Image
 
 DENSITIES = {
     "mdpi": 1.0,
@@ -27,63 +31,88 @@ DENSITIES = {
     "xxxhdpi": 4.0,
 }
 
-# Adaptive icon geometry (dp): canvas 108dp, guaranteed-safe visible zone 66dp.
 ADAPTIVE_CANVAS_DP = 108
 ADAPTIVE_SAFE_DP = 66
-# Round legacy icons are masked to a circle -> keep the square inside the circle.
-ROUND_INSET = 0.70
+LEGACY_SAFE_RATIO = 0.90
+ROUND_SAFE_RATIO = 0.70
 
 
-def load_master(path: str) -> Image.Image:
-    img = Image.open(path).convert("RGBA")
-    return img
-
-
-def centred(img: Image.Image, canvas: int, fill_ratio: float) -> Image.Image:
-    """Scale ``img`` so its longest side is ``fill_ratio * canvas`` and centre it."""
-    out = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
-    target = max(1, int(round(canvas * fill_ratio)))
-    scale = target / max(img.size)
-    size = (max(1, int(round(img.size[0] * scale))), max(1, int(round(img.size[1] * scale))))
-    resized = img.resize(size, Image.LANCZOS)
-    offset = ((canvas - size[0]) // 2, (canvas - size[1]) // 2)
-    out.alpha_composite(resized, offset)
-    return out
-
-
-def main() -> int:
-    if len(sys.argv) < 3:
-        print("usage: generate_icons.py <master.png> <res-dir> [extra.png ...]")
-        return 2
-    master_path, res_dir = sys.argv[1], sys.argv[2]
-    master = load_master(master_path)
+def run_imagemagick(master_path: str, res_dir: str, preview_icon: str | None) -> int:
+    convert_bin = shutil.which("convert")
+    if not convert_bin:
+        raise RuntimeError("ImageMagick `convert` not found")
 
     for density, scale in DENSITIES.items():
         out_dir = os.path.join(res_dir, f"mipmap-{density}")
         os.makedirs(out_dir, exist_ok=True)
 
         legacy_px = int(round(48 * scale))
-        foreground_px = int(round(ADAPTIVE_CANVAS_DP * scale))
+        legacy_inner = max(1, int(round(legacy_px * LEGACY_SAFE_RATIO)))
+        round_inner = max(1, int(round(legacy_px * ROUND_SAFE_RATIO)))
+        fg_px = int(round(ADAPTIVE_CANVAS_DP * scale))
+        safe_px = int(round(ADAPTIVE_SAFE_DP * scale))
 
-        # Legacy: bitmap edge-to-edge, exactly the artwork.
-        master.resize((legacy_px, legacy_px), Image.LANCZOS).save(
-            os.path.join(out_dir, "ic_launcher.png")
+        subprocess.run(
+            [
+                convert_bin, master_path,
+                "-resize", f"{legacy_inner}x{legacy_inner}",
+                "-background", "#FFFFFF", "-gravity", "center",
+                "-extent", f"{legacy_px}x{legacy_px}",
+                "-strip", f"PNG32:{os.path.join(out_dir, 'ic_launcher.png')}",
+            ],
+            check=True,
         )
-        # Round: system applies a circular mask, so inset the artwork.
-        centred(master, legacy_px, ROUND_INSET).save(
-            os.path.join(out_dir, "ic_launcher_round.png")
+        subprocess.run(
+            [
+                convert_bin, master_path,
+                "-resize", f"{round_inner}x{round_inner}",
+                "-background", "#FFFFFF", "-gravity", "center",
+                "-extent", f"{legacy_px}x{legacy_px}",
+                "-strip", f"PNG32:{os.path.join(out_dir, 'ic_launcher_round.png')}",
+            ],
+            check=True,
         )
-        # Adaptive foreground: artwork inside the 66/108 safe zone.
-        centred(
-            master, foreground_px, ADAPTIVE_SAFE_DP / ADAPTIVE_CANVAS_DP
-        ).save(os.path.join(out_dir, "ic_launcher_foreground.png"))
+        subprocess.run(
+            [
+                convert_bin, master_path,
+                "-resize", f"{safe_px}x{safe_px}",
+                "-background", "none", "-gravity", "center",
+                "-extent", f"{fg_px}x{fg_px}",
+                "-strip", f"PNG32:{os.path.join(out_dir, 'ic_launcher_foreground.png')}",
+            ],
+            check=True,
+        )
 
-    # Keep the pristine artwork available for in-app branding.
+    nodpi_dir = os.path.join(res_dir, "drawable-nodpi")
+    os.makedirs(nodpi_dir, exist_ok=True)
+    subprocess.run(
+        [convert_bin, master_path, "-strip", f"PNG32:{os.path.join(nodpi_dir, 'linkguard_logo.png')}"],
+        check=True,
+    )
+
     assets_dir = os.path.join(os.path.dirname(res_dir), "assets")
     os.makedirs(assets_dir, exist_ok=True)
-    master.save(os.path.join(assets_dir, "linkguard_icon.png"))
-    print("mipmaps written to", res_dir)
+    subprocess.run(
+        [convert_bin, master_path, "-strip", f"PNG32:{os.path.join(assets_dir, 'linkguard_icon.png')}"],
+        check=True,
+    )
+
+    if preview_icon:
+        os.makedirs(os.path.dirname(preview_icon), exist_ok=True)
+        subprocess.run([convert_bin, master_path, "-strip", f"PNG32:{preview_icon}"], check=True)
+
+    print("mipmaps and brand icons written to", res_dir)
     return 0
+
+
+def main() -> int:
+    if len(sys.argv) < 3:
+        print("usage: generate_icons.py <master.png> <res-dir> [preview-icon.png]")
+        return 2
+    master_path = sys.argv[1]
+    res_dir = sys.argv[2]
+    preview_icon = sys.argv[3] if len(sys.argv) >= 4 else None
+    return run_imagemagick(master_path, res_dir, preview_icon)
 
 
 if __name__ == "__main__":

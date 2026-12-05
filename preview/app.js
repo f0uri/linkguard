@@ -758,7 +758,7 @@
         <div style="display:flex;justify-content:center">
           <div style="display:flex;align-items:center;gap:11px">
             <div class="brand-icon-wrap" style="width:44px;height:44px;border-radius:12px">
-              <img src="icon.png" class="brand-icon" alt="LinkGuard" />
+              <img src="icon.png?v=gold2" class="brand-icon" alt="LinkGuard" />
             </div>
             <div style="text-align:right">
               <b style="font-size:19px;color:var(--gold-txt)">LinkGuard</b>
