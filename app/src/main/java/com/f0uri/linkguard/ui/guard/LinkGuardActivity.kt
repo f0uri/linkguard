@@ -16,20 +16,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -40,14 +42,19 @@ import com.f0uri.linkguard.engine.model.ScanReport
 import com.f0uri.linkguard.engine.protection.BrowserGuard
 import com.f0uri.linkguard.ui.components.GlassActionButton
 import com.f0uri.linkguard.ui.components.GlassCard
+import com.f0uri.linkguard.ui.components.GlassPill
+import com.f0uri.linkguard.ui.components.HairlineDivider
 import com.f0uri.linkguard.ui.components.LgIcons
+import com.f0uri.linkguard.ui.components.LinkGuardMark
 import com.f0uri.linkguard.ui.components.MidnightBackdrop
+import com.f0uri.linkguard.ui.components.NeonScanButton
 import com.f0uri.linkguard.ui.theme.CriticalRed
-import com.f0uri.linkguard.ui.theme.EmeraldNeon
+import com.f0uri.linkguard.ui.theme.GoldLight
+import com.f0uri.linkguard.ui.theme.GoldPrimary
 import com.f0uri.linkguard.ui.theme.LinkGuardTheme
-import com.f0uri.linkguard.ui.theme.MediumAmber
-import com.f0uri.linkguard.ui.theme.TextPrimary
-import com.f0uri.linkguard.ui.theme.TextSecondary
+import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
+import com.f0uri.linkguard.ui.theme.SafeGreen
+import com.f0uri.linkguard.ui.theme.color
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -61,8 +68,10 @@ class LinkGuardActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val target = intent?.getStringExtra(EXTRA_URL)
             ?: intent?.dataString
+        val app = LinkGuardApp.from(this)
         setContent {
-            LinkGuardTheme {
+            val prefs by app.settings.settings.collectAsState()
+            LinkGuardTheme(darkTheme = prefs.darkTheme) {
                 MidnightBackdrop {
                     GuardScreen(
                         url = target.orEmpty(),
@@ -93,6 +102,7 @@ private fun GuardScreen(
     onOpen: (String) -> Unit,
     onClose: () -> Unit,
 ) {
+    val palette = LocalLinkGuardPalette.current
     var report by remember { mutableStateOf<ScanReport?>(null) }
     var failed by remember { mutableStateOf(false) }
 
@@ -118,122 +128,170 @@ private fun GuardScreen(
     }
 
     Box(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(22.dp),
         contentAlignment = Alignment.Center,
     ) {
-        GlassCard(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            glow = when {
-                report?.riskLevel?.isDangerous == true -> CriticalRed
-                report != null -> EmeraldNeon
-                else -> null
-            },
-            glowAlpha = 0.25f,
-            padding = PaddingValues(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LinkGuardMark(size = 42.dp)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = "LinkGuard",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = palette.goldText,
+                    )
+                    Text(
+                        text = "حماية التصفح قبل الفتح",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.inkSecondary,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                glow = when {
+                    report?.riskLevel?.isDangerous == true -> CriticalRed
+                    report != null -> GoldPrimary
+                    else -> null
+                },
+                glowAlpha = 0.25f,
+                padding = PaddingValues(22.dp),
             ) {
-                val current = report
-                when {
-                    current == null && !failed -> {
-                        CircularProgressIndicator(color = EmeraldNeon, strokeWidth = 2.4.dp, modifier = Modifier.size(34.dp))
-                        Spacer(Modifier.height(14.dp))
-                        Text(
-                            text = "جارٍ فحص الرابط قبل فتحه…",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "طبقات تحليل البنية والنطاق والتصيّد تعمل الآن على جهازك.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    current == null -> {
-                        Icon(LgIcons.Warning, null, tint = MediumAmber, modifier = Modifier.size(30.dp))
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = "لم يصل رابط صالح",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = TextPrimary,
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        GlassActionButton(text = "إغلاق", modifier = Modifier.fillMaxWidth(), onClick = onClose)
-                    }
-                    else -> {
-                        val accent = if (current.riskLevel.isDangerous) CriticalRed else EmeraldNeon
-                        Icon(
-                            imageVector = if (current.riskLevel.isDangerous) LgIcons.Block else LgIcons.ShieldCheck,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(34.dp),
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = if (current.riskLevel.isDangerous) "تحذير: رابط مشبوه" else current.verdict,
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = accent,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = current.domainInfo.displayDomain.ifBlank { current.url },
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = FontFamily.Monospace,
-                                textDirection = TextDirection.Ltr,
-                            ),
-                            color = TextSecondary,
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        GlassCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            padding = PaddingValues(12.dp),
-                        ) {
-                            Column {
-                                Text(
-                                    text = "مستوى الخطورة ${current.riskLabel()} · الثقة ${current.confidence}%",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = accent,
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = current.recommendation,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextSecondary,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(16.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            GlassActionButton(
-                                text = if (current.riskLevel.isDangerous) "إغلاق الرابط" else "فتح الرابط",
-                                accent = if (current.riskLevel.isDangerous) EmeraldNeon else EmeraldNeon,
-                                modifier = Modifier.weight(1f),
-                                onClick = if (current.riskLevel.isDangerous) onClose else ({ onOpen(current.url) }),
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val current = report
+                    when {
+                        current == null && !failed -> {
+                            CircularProgressIndicator(
+                                color = palette.goldIcon,
+                                strokeWidth = 2.4.dp,
+                                modifier = Modifier.size(34.dp),
                             )
+                            Spacer(Modifier.height(14.dp))
+                            Text(
+                                text = "جارٍ فحص الرابط قبل فتحه…",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = palette.ink,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "طبقات تحليل الرابط والنطاق وكشف التصيّد تعمل الآن على جهازك.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.inkSecondary,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        current == null -> {
+                            Icon(LgIcons.Warning, null, tint = GoldLight, modifier = Modifier.size(32.dp))
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = "لم يصل رابط صالح",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = palette.ink,
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            GlassActionButton(text = "إغلاق", modifier = Modifier.fillMaxWidth(), onClick = onClose)
+                        }
+                        else -> {
+                            val accent = if (current.riskLevel.isDangerous) CriticalRed else SafeGreen
+                            Icon(
+                                imageVector = if (current.riskLevel.isDangerous) LgIcons.Block else LgIcons.ShieldCheck,
+                                contentDescription = null,
+                                tint = accent,
+                                modifier = Modifier.size(36.dp),
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = if (current.riskLevel.isDangerous) "تحذير: رابط مشبوه" else current.verdict,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = accent,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = current.domainInfo.displayDomain.ifBlank { current.url },
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    textDirection = TextDirection.Ltr,
+                                ),
+                                color = palette.inkSecondary,
+                            )
+                            Spacer(Modifier.height(14.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                GlassPill(color = current.riskLevel.color()) {
+                                    Text(
+                                        text = "خطورة ${current.riskScore}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = current.riskLevel.color(),
+                                    )
+                                }
+                                GlassPill(color = GoldPrimary) {
+                                    Text(
+                                        text = "ثقة ${current.confidence}%",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = palette.goldText,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(14.dp))
+                            HairlineDivider(modifier = Modifier.fillMaxWidth())
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                text = current.recommendation,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.inkSecondary,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(Modifier.height(18.dp))
                             if (current.riskLevel.isDangerous) {
+                                NeonScanButton(
+                                    text = "إغلاق الرابط وحماية الجهاز",
+                                    icon = LgIcons.ShieldCheck,
+                                    onClick = onClose,
+                                )
+                                Spacer(Modifier.height(10.dp))
                                 GlassActionButton(
-                                    text = "متابعة رغم التحذير",
+                                    text = "متابعة على مسؤوليتي",
                                     accent = CriticalRed,
-                                    modifier = Modifier.weight(1.2f),
+                                    modifier = Modifier.fillMaxWidth(),
                                     onClick = { onOpen(current.url) },
                                 )
+                            } else {
+                                NeonScanButton(
+                                    text = "فتح الرابط",
+                                    icon = LgIcons.Globe,
+                                    onClick = { onOpen(current.url) },
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                GlassActionButton(
+                                    text = "رجوع",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = onClose,
+                                )
                             }
                         }
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = "HTTPS وحده لا يضمن صدق الموقع، وغياب التحذيرات ليس دليلًا قاطعًا على الأمان.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.35f),
-                            textAlign = TextAlign.Center,
-                        )
                     }
                 }
             }
+
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "HTTPS وحده ليس دليل أمان، وغياب التحذيرات ليس دليل أمان قاطعًا.",
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.inkTertiary,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

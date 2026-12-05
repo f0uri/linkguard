@@ -30,10 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,14 +52,21 @@ import com.f0uri.linkguard.ui.components.IconPill
 import com.f0uri.linkguard.ui.components.LgIcons
 import com.f0uri.linkguard.ui.components.ScreenHeader
 import com.f0uri.linkguard.ui.theme.CriticalRed
-import com.f0uri.linkguard.ui.theme.EmeraldNeon
-import com.f0uri.linkguard.ui.theme.GlassBorder
-import com.f0uri.linkguard.ui.theme.TextPrimary
-import com.f0uri.linkguard.ui.theme.TextSecondary
-import com.f0uri.linkguard.ui.theme.TextTertiary
+import com.f0uri.linkguard.ui.theme.GoldActionBrush
+import com.f0uri.linkguard.ui.theme.GoldInk
+import com.f0uri.linkguard.ui.theme.GoldLight
+import com.f0uri.linkguard.ui.theme.GoldPrimary
+import com.f0uri.linkguard.ui.theme.LinkGuardSans
+import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
 import com.f0uri.linkguard.ui.theme.color
 
-/** Locally stored scan history with search, delete and clear. */
+private enum class HistoryFilter(val label: String) {
+    ALL("الكل"),
+    SAFE("الآمنة"),
+    SUSPICIOUS("المشبوهة"),
+}
+
+/** Locally stored scan history with QRMaster-style golden filter pills, search, delete, and clear. */
 @Composable
 fun HistoryScreen(
     scans: List<ScanReport>,
@@ -67,30 +76,40 @@ fun HistoryScreen(
     onClearAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalLinkGuardPalette.current
     var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(HistoryFilter.ALL) }
     var confirmClear by remember { mutableStateOf(false) }
 
-    val filtered = remember(scans, query) {
-        if (query.isBlank()) scans
-        else scans.filter { it.url.contains(query, true) || it.domainInfo.host.contains(query, true) }
+    val filtered = remember(scans, query, filter) {
+        scans.filter { report ->
+            val matchesFilter = when (filter) {
+                HistoryFilter.ALL -> true
+                HistoryFilter.SAFE -> report.riskLevel == RiskLevel.SAFE || report.riskLevel == RiskLevel.LOW
+                HistoryFilter.SUSPICIOUS -> report.riskLevel != RiskLevel.SAFE && report.riskLevel != RiskLevel.LOW
+            }
+            val matchesQuery = query.isBlank() ||
+                report.url.contains(query, ignoreCase = true) ||
+                report.domainInfo.host.contains(query, ignoreCase = true)
+            matchesFilter && matchesQuery
+        }
     }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 40.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             ScreenHeader(
                 title = "سجل الفحوصات",
                 subtitle = "محفوظ محليًا على جهازك فقط · ${scans.size} عملية",
-                onBack = onBack,
                 trailing = {
                     if (scans.isNotEmpty()) {
                         IconPill(
                             icon = LgIcons.Trash,
                             contentDescription = "حذف السجل",
-                            tint = CriticalRed.copy(alpha = 0.9f),
+                            tint = CriticalRed.copy(alpha = 0.92f),
                             onClick = { confirmClear = true },
                         )
                     }
@@ -98,38 +117,79 @@ fun HistoryScreen(
             )
         }
 
+        // QRMaster-style golden pill segmented filter
         item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(Color.Black.copy(alpha = 0.32f))
-                    .border(1.dp, GlassBorder, RoundedCornerShape(13.dp))
-                    .padding(horizontal = 13.dp),
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.inputBg)
+                    .border(1.dp, palette.inputBorder, RoundedCornerShape(999.dp))
+                    .padding(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                HistoryFilter.entries.forEach { option ->
+                    val selected = filter == option
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(
+                                if (selected) GoldActionBrush
+                                else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent)),
+                            )
+                            .clickable { filter = option },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = option.label,
+                            fontFamily = LinkGuardSans,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            color = if (selected) GoldInk else palette.inkSecondary,
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(palette.inputBg)
+                    .border(1.dp, palette.inputBorder, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     imageVector = LgIcons.Search,
                     contentDescription = null,
-                    tint = TextTertiary,
-                    modifier = Modifier.size(15.dp),
+                    tint = palette.goldIcon,
+                    modifier = Modifier.size(16.dp),
                 )
                 Spacer(Modifier.width(9.dp))
                 Box(modifier = Modifier.weight(1f)) {
                     if (query.isEmpty()) {
                         Text(
-                            text = "ابحث في السجل",
+                            text = "ابحث في السجل…",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = TextTertiary,
+                            color = palette.inkTertiary,
                         )
                     }
                     BasicTextField(
                         value = query,
                         onValueChange = { query = it },
                         singleLine = true,
-                        textStyle = TextStyle(color = TextPrimary, fontSize = 14.sp),
-                        cursorBrush = SolidColor(EmeraldNeon),
+                        textStyle = TextStyle(
+                            fontFamily = LinkGuardSans,
+                            color = palette.ink,
+                            fontSize = 14.sp,
+                        ),
+                        cursorBrush = SolidColor(GoldPrimary),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -137,9 +197,9 @@ fun HistoryScreen(
                     Icon(
                         imageVector = LgIcons.Close,
                         contentDescription = "مسح البحث",
-                        tint = TextSecondary,
+                        tint = palette.goldIcon,
                         modifier = Modifier
-                            .size(15.dp)
+                            .size(16.dp)
                             .clickable { query = "" },
                     )
                 }
@@ -148,27 +208,37 @@ fun HistoryScreen(
 
         if (filtered.isEmpty()) {
             item {
-                GlassCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(26.dp)) {
+                GlassCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(30.dp)) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(
-                            imageVector = LgIcons.History,
-                            contentDescription = null,
-                            tint = TextTertiary,
-                            modifier = Modifier.size(26.dp),
-                        )
-                        Spacer(Modifier.height(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(58.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(GoldPrimary.copy(alpha = 0.13f))
+                                .border(1.dp, GoldPrimary.copy(alpha = 0.36f), RoundedCornerShape(18.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = LgIcons.History,
+                                contentDescription = null,
+                                tint = palette.goldIcon,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
                         Text(
-                            text = if (scans.isEmpty()) "السجل فارغ" else "لا نتائج مطابقة",
+                            text = if (scans.isEmpty()) "السجل فارغ" else "لا توجد نتائج مطابقة",
                             style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
+                            color = palette.ink,
                         )
+                        Spacer(Modifier.height(3.dp))
                         Text(
-                            text = if (scans.isEmpty()) "ستظهر هنا كل عمليات الفحص التي تُجريها مع نتيجتها." else "جرّب كلمة بحث أخرى.",
+                            text = if (scans.isEmpty()) "ستظهر هنا كل عمليات الفحص التي تُجريها مع نتيجتها." else "جرّب كلمة بحث أخرى أو غيّر التصفية.",
                             style = MaterialTheme.typography.labelSmall,
-                            color = TextTertiary,
+                            color = palette.inkSecondary,
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -204,19 +274,20 @@ fun HistoryScreen(
                     Text(
                         text = "حذف كامل السجل؟",
                         style = MaterialTheme.typography.headlineSmall,
-                        color = TextPrimary,
+                        color = palette.ink,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = "سيُحذف سجل الفحوصات نهائيًا من هذا الجهاز ولا يمكن استرجاعه.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary,
+                        color = palette.inkSecondary,
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         GlassActionButton(
                             text = "إلغاء",
+                            accent = GoldLight,
                             modifier = Modifier.weight(1f),
                             onClick = { confirmClear = false },
                         )
@@ -238,6 +309,7 @@ fun HistoryScreen(
 
 @Composable
 private fun HistoryRow(report: ScanReport, onClick: () -> Unit, onDelete: () -> Unit) {
+    val palette = LocalLinkGuardPalette.current
     val accent = report.riskLevel.color()
     GlassCard(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
@@ -247,9 +319,10 @@ private fun HistoryRow(report: ScanReport, onClick: () -> Unit, onDelete: () -> 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(accent.copy(alpha = 0.12f)),
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(accent.copy(alpha = 0.14f))
+                        .border(1.dp, accent.copy(alpha = 0.32f), RoundedCornerShape(13.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -260,7 +333,7 @@ private fun HistoryRow(report: ScanReport, onClick: () -> Unit, onDelete: () -> 
                         },
                         contentDescription = null,
                         tint = accent,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(17.dp),
                     )
                 }
                 Spacer(Modifier.width(11.dp))
@@ -269,38 +342,47 @@ private fun HistoryRow(report: ScanReport, onClick: () -> Unit, onDelete: () -> 
                         text = report.domainInfo.displayDomain.ifBlank { report.url },
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 13.sp,
+                            fontSize = 13.5.sp,
                             textDirection = TextDirection.Ltr,
                         ),
-                        color = TextPrimary,
+                        color = palette.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = ReportFormatter.formatDate(report.scannedAt),
                         style = MaterialTheme.typography.labelSmall,
-                        color = TextTertiary,
+                        color = palette.inkSecondary,
                     )
                 }
                 GlassPill(color = accent) {
                     Text(
                         text = report.riskLabel(),
                         style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
                         color = accent,
                     )
                 }
-                Spacer(Modifier.width(6.dp))
-                Icon(
-                    imageVector = LgIcons.Close,
-                    contentDescription = "حذف",
-                    tint = TextTertiary,
+                Spacer(Modifier.width(8.dp))
+                Box(
                     modifier = Modifier
-                        .size(14.dp)
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(palette.inputBg)
+                        .border(1.dp, palette.line, RoundedCornerShape(9.dp))
                         .clickable(onClick = onDelete),
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = LgIcons.Close,
+                        contentDescription = "حذف",
+                        tint = palette.goldIcon,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
             }
             Spacer(Modifier.height(9.dp))
-            HairlineDivider(alpha = 0.06f)
+            HairlineDivider(modifier = Modifier.fillMaxWidth(), alpha = 0.10f)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -309,15 +391,16 @@ private fun HistoryRow(report: ScanReport, onClick: () -> Unit, onDelete: () -> 
                         fontFamily = FontFamily.Monospace,
                         textDirection = TextDirection.Ltr,
                     ),
-                    color = TextSecondary,
+                    color = palette.inkSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "${report.riskScore}",
+                    text = "${report.riskScore}/100",
                     style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
                     color = accent,
                 )
             }

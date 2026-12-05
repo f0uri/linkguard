@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="midnight_navy">#060B18</color>
-    <color name="midnight_surface">#0B1424</color>
-    <color name="emerald_neon">#2BFFA6</color>
-    <color name="emerald_deep">#00B37A</color>
-    <color name="ice_blue">#5EB8FF</color>
+    <color name="dark_bg">#0D1117</color>
+    <color name="dark_surface">#161C24</color>
+    <color name="light_bg">#F7F5F0</color>
+    <color name="gold_light">#E9BE5A</color>
+    <color name="gold_primary">#C9962E</color>
+    <color name="gold_deep">#A6761B</color>
+    <color name="gold_highlight">#33C9962E</color>
+    <color name="safe_green">#2ECC71</color>
     <color name="icu_red">#FF4D6D</color>
-    <color name="amber_warn">#FFB648</color>
-    <color name="text_primary">#EAF1FF</color>
-    <color name="text_secondary">#8FA3C0</color>
-    <color name="ic_launcher_background">#060B18</color>
+    <color name="amber_warn">#E9BE5A</color>
+    <color name="text_primary">#F5EFE2</color>
+    <color name="text_secondary">#B3A68E</color>
+    <color name="ic_launcher_background">#0D1117</color>
 </resources>

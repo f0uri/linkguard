@@ -14,10 +14,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -30,19 +34,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.f0uri.linkguard.data.UrlIntake
 import com.f0uri.linkguard.engine.model.ScanReport
 import com.f0uri.linkguard.ui.ScanViewModel
+import com.f0uri.linkguard.ui.components.BrandHeader
+import com.f0uri.linkguard.ui.components.GoldenFloatingTabBar
+import com.f0uri.linkguard.ui.components.GoldenTabItem
+import com.f0uri.linkguard.ui.components.IconPill
+import com.f0uri.linkguard.ui.components.LgIcons
 import com.f0uri.linkguard.ui.components.MidnightBackdrop
 import com.f0uri.linkguard.ui.guard.LinkGuardActivity
 import com.f0uri.linkguard.ui.history.HistoryScreen
 import com.f0uri.linkguard.ui.home.HomeScreen
+import com.f0uri.linkguard.ui.report.EmptyReportScreen
 import com.f0uri.linkguard.ui.report.ReportScreen
 import com.f0uri.linkguard.ui.settings.SettingsScreen
 import com.f0uri.linkguard.ui.theme.LinkGuardTheme
-import kotlinx.coroutines.flow.collect
+import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
 import kotlinx.coroutines.launch
 
 /** Screens of the single-activity Compose app. */
@@ -56,7 +68,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleIncoming(this, intent, viewModel)
         setContent {
-            LinkGuardTheme {
+            val settings by viewModel.settings.collectAsState()
+            LinkGuardTheme(darkTheme = settings.darkTheme) {
                 MidnightBackdrop {
                     LinkGuardApp(viewModel = viewModel)
                 }
@@ -96,6 +109,7 @@ private fun LinkGuardApp(viewModel: ScanViewModel) {
     val updateState by viewModel.ota.state.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val palette = LocalLinkGuardPalette.current
 
     var destination by rememberSaveable { mutableStateOf(Destination.HOME) }
     var openedReport by remember { mutableStateOf<ScanReport?>(null) }
@@ -116,87 +130,141 @@ private fun LinkGuardApp(viewModel: ScanViewModel) {
     val statusPadding = WindowInsets.statusBars.asPaddingValues()
     val navPadding = WindowInsets.navigationBars.asPaddingValues()
 
+    val tabs = remember {
+        listOf(
+            GoldenTabItem(id = Destination.HOME.name, label = "الرئيسية", icon = LgIcons.Shield),
+            GoldenTabItem(id = Destination.REPORT.name, label = "التقرير", icon = LgIcons.Report),
+            GoldenTabItem(id = Destination.HISTORY.name, label = "السجل", icon = LgIcons.History),
+            GoldenTabItem(id = Destination.SETTINGS.name, label = "الإعدادات", icon = LgIcons.Settings),
+        )
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(top = statusPadding.calculateTopPadding(), bottom = navPadding.calculateBottomPadding()),
+            .padding(
+                top = statusPadding.calculateTopPadding(),
+                bottom = navPadding.calculateBottomPadding(),
+            ),
     ) {
-        AnimatedContent(
-            targetState = destination,
-            transitionSpec = {
-                val forward = targetState.ordinal >= initialState.ordinal
-                val enter = slideInHorizontally(tween(260)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(220))
-                val exit = slideOutHorizontally(tween(260)) { if (forward) -it / 6 else it / 6 } + fadeOut(tween(180))
-                enter togetherWith exit
-            },
-            label = "navigation",
-        ) { screen ->
-            when (screen) {
-                Destination.HOME -> HomeScreen(
-                    state = state,
-                    recent = recent,
-                    networkAllowed = settings.allowNetwork,
-                    onInputChange = viewModel::onInputChange,
-                    onScan = viewModel::scan,
-                    onPaste = { viewModel.pasteFromClipboard(context) },
-                    onClear = viewModel::clearInput,
-                    onOpenReport = {
-                        openedReport = it
-                        viewModel.openReport(it)
-                        destination = Destination.REPORT
-                    },
-                    onOpenHistory = { destination = Destination.HISTORY },
-                    onOpenSettings = { destination = Destination.SETTINGS },
-                )
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Persistent QRMaster-style top app bar: uncropped icon + gold wordmark + quick theme toggle
+            BrandHeader(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                trailing = {
+                    IconPill(
+                        icon = LgIcons.Moon,
+                        contentDescription = "تبديل المظهر",
+                        onClick = { viewModel.setDarkTheme(!settings.darkTheme) },
+                    )
+                },
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(palette.line),
+            )
 
-                Destination.REPORT -> {
-                    val report = openedReport ?: state.report
-                    if (report == null) {
-                        destination = Destination.HOME
-                    } else {
-                        ReportScreen(
-                            report = report,
-                            onBack = {
-                                destination = Destination.HOME
-                                viewModel.dismissReport()
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                AnimatedContent(
+                    targetState = destination,
+                    transitionSpec = {
+                        val forward = targetState.ordinal >= initialState.ordinal
+                        val enter = slideInHorizontally(tween(260)) { if (forward) -it / 5 else it / 5 } + fadeIn(tween(220))
+                        val exit = slideOutHorizontally(tween(260)) { if (forward) it / 6 else -it / 6 } + fadeOut(tween(180))
+                        enter togetherWith exit
+                    },
+                    label = "navigation",
+                ) { screen ->
+                    when (screen) {
+                        Destination.HOME -> HomeScreen(
+                            state = state,
+                            recent = recent,
+                            networkAllowed = settings.allowNetwork,
+                            onInputChange = viewModel::onInputChange,
+                            onScan = viewModel::scan,
+                            onPaste = { viewModel.pasteFromClipboard(context) },
+                            onClear = viewModel::clearInput,
+                            onOpenReport = {
+                                openedReport = it
+                                viewModel.openReport(it)
+                                destination = Destination.REPORT
                             },
-                            onRescan = {
-                                viewModel.rescan(report)
-                                destination = Destination.HOME
+                            onOpenHistory = { destination = Destination.HISTORY },
+                            onOpenSettings = { destination = Destination.SETTINGS },
+                        )
+
+                        Destination.REPORT -> {
+                            val report = openedReport ?: state.report ?: recent.firstOrNull()
+                            if (report == null) {
+                                EmptyReportScreen(
+                                    onGoHome = { destination = Destination.HOME },
+                                )
+                            } else {
+                                ReportScreen(
+                                    report = report,
+                                    onBack = {
+                                        destination = Destination.HOME
+                                        viewModel.dismissReport()
+                                    },
+                                    onRescan = {
+                                        viewModel.rescan(report)
+                                        destination = Destination.HOME
+                                    },
+                                    onShare = { text -> UrlIntake.shareText(context, text, "تقرير LinkGuard") },
+                                )
+                            }
+                        }
+
+                        Destination.HISTORY -> HistoryScreen(
+                            scans = recent,
+                            onBack = { destination = Destination.HOME },
+                            onOpen = {
+                                openedReport = it
+                                viewModel.openReport(it)
+                                destination = Destination.REPORT
                             },
-                            onShare = { text -> UrlIntake.shareText(context, text, "تقرير LinkGuard") },
+                            onDelete = viewModel::deleteHistoryItem,
+                            onClearAll = viewModel::clearHistory,
+                        )
+
+                        Destination.SETTINGS -> SettingsScreen(
+                            settings = settings,
+                            updateState = updateState,
+                            onBack = { destination = Destination.HOME },
+                            onNetworkChange = viewModel::setNetworkAllowed,
+                            onExternalChange = viewModel::setExternalAllowed,
+                            onDarkThemeChange = viewModel::setDarkTheme,
+                            onBrowserGuardChange = viewModel::setBrowserGuard,
+                            onGuardOnlyDangerousChange = viewModel::setGuardOnlyDangerous,
+                            onCheckUpdate = { scope.launch { viewModel.ota.checkForUpdate() } },
+                            onDownloadUpdate = { update -> scope.launch { viewModel.ota.download(update) } },
+                            onInstallUpdate = { path -> viewModel.ota.install(path) },
+                            onOpenInstallPermission = { viewModel.ota.openInstallPermissionSettings() },
+                            onDismissUpdate = { viewModel.ota.reset() },
                         )
                     }
                 }
-
-                Destination.HISTORY -> HistoryScreen(
-                    scans = recent,
-                    onBack = { destination = Destination.HOME },
-                    onOpen = {
-                        openedReport = it
-                        viewModel.openReport(it)
-                        destination = Destination.REPORT
-                    },
-                    onDelete = viewModel::deleteHistoryItem,
-                    onClearAll = viewModel::clearHistory,
-                )
-
-                Destination.SETTINGS -> SettingsScreen(
-                    settings = settings,
-                    updateState = updateState,
-                    onBack = { destination = Destination.HOME },
-                    onNetworkChange = viewModel::setNetworkAllowed,
-                    onExternalChange = viewModel::setExternalAllowed,
-                    onDarkThemeChange = viewModel::setDarkTheme,
-                    onBrowserGuardChange = viewModel::setBrowserGuard,
-                    onGuardOnlyDangerousChange = viewModel::setGuardOnlyDangerous,
-                    onCheckUpdate = { scope.launch { viewModel.ota.checkForUpdate() } },
-                    onDownloadUpdate = { update -> scope.launch { viewModel.ota.download(update) } },
-                    onInstallUpdate = { path -> viewModel.ota.install(path) },
-                    onOpenInstallPermission = { viewModel.ota.openInstallPermissionSettings() },
-                    onDismissUpdate = { viewModel.ota.reset() },
-                )
             }
         }
+
+        // Floating pill-shaped golden bottom tab bar (QRMaster style)
+        GoldenFloatingTabBar(
+            items = tabs,
+            selectedId = destination.name,
+            onSelect = { id ->
+                val target = Destination.valueOf(id)
+                if (target == Destination.HOME && destination == Destination.REPORT) {
+                    viewModel.dismissReport()
+                }
+                destination = target
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        )
     }
 }

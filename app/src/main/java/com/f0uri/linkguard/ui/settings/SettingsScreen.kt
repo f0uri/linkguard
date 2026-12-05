@@ -31,9 +31,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.f0uri.linkguard.BuildConfig
@@ -44,17 +46,17 @@ import com.f0uri.linkguard.ui.components.GlassCard
 import com.f0uri.linkguard.ui.components.HairlineDivider
 import com.f0uri.linkguard.ui.components.LgIcons
 import com.f0uri.linkguard.ui.components.LinkGuardMark
+import com.f0uri.linkguard.ui.components.NeonScanButton
 import com.f0uri.linkguard.ui.components.ScreenHeader
 import com.f0uri.linkguard.ui.theme.CriticalRed
-import com.f0uri.linkguard.ui.theme.EmeraldNeon
-import com.f0uri.linkguard.ui.theme.GlassBorder
-import com.f0uri.linkguard.ui.theme.IceBlue
-import com.f0uri.linkguard.ui.theme.MediumAmber
-import com.f0uri.linkguard.ui.theme.TextPrimary
-import com.f0uri.linkguard.ui.theme.TextSecondary
-import com.f0uri.linkguard.ui.theme.TextTertiary
+import com.f0uri.linkguard.ui.theme.GoldActionBrush
+import com.f0uri.linkguard.ui.theme.GoldInk
+import com.f0uri.linkguard.ui.theme.GoldLight
+import com.f0uri.linkguard.ui.theme.GoldPrimary
+import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
+import com.f0uri.linkguard.ui.theme.SafeGreen
 
-/** Privacy switches, browser protection and the OTA update card. */
+/** Privacy switches, browser protection, dark theme, and the OTA update card — styled in QRMaster's golden glass. */
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
@@ -72,14 +74,20 @@ fun SettingsScreen(
     onDismissUpdate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalLinkGuardPalette.current
     var showExternalConsent by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 40.dp),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { ScreenHeader(title = "الإعدادات", subtitle = "الخصوصية أولًا", onBack = onBack) }
+        item {
+            ScreenHeader(
+                title = "الإعدادات",
+                subtitle = "تخصيص الأمان والخصوصية والمظهر والتحديثات",
+            )
+        }
 
         item {
             UpdateCard(
@@ -99,11 +107,11 @@ fun SettingsScreen(
                 SettingRow(
                     icon = LgIcons.Bolt,
                     title = "الفحص الشبكي",
-                    description = "تتبع التحويلات وفحص شهادة TLS وسمعة الموقع. يفتح اتصالًا بالموقع نفسه فقط، دون وسيط.",
+                    description = "تتبع إعادة التوجيه وفحص شهادة SSL وسمعة الموقع. يفتح اتصالًا بالموقع نفسه فقط، دون وسيط.",
                     checked = settings.allowNetwork,
                     onCheckedChange = onNetworkChange,
                 )
-                HairlineDivider()
+                HairlineDivider(modifier = Modifier.fillMaxWidth())
                 SettingRow(
                     icon = LgIcons.Globe,
                     title = "خدمات السمعة الخارجية",
@@ -113,7 +121,7 @@ fun SettingsScreen(
                         if (enabled) showExternalConsent = true else onExternalChange(false)
                     },
                 )
-                HairlineDivider()
+                HairlineDivider(modifier = Modifier.fillMaxWidth())
                 SettingRow(
                     icon = LgIcons.Radar,
                     title = "حماية التصفح",
@@ -123,7 +131,7 @@ fun SettingsScreen(
                 )
                 AnimatedVisibility(visible = settings.browserGuard) {
                     Column {
-                        HairlineDivider()
+                        HairlineDivider(modifier = Modifier.fillMaxWidth())
                         SettingRow(
                             icon = LgIcons.Warning,
                             title = "تحذير للروابط الخطرة فقط",
@@ -136,14 +144,14 @@ fun SettingsScreen(
             }
         }
 
-        item { GroupLabel("المظهر", LgIcons.Settings) }
+        item { GroupLabel("المظهر", LgIcons.Moon) }
 
         item {
             SettingsCard {
                 SettingRow(
-                    icon = LgIcons.Shield,
+                    icon = LgIcons.Moon,
                     title = "الوضع الداكن",
-                    description = "الوضع الداكن مفعّل افتراضيًا؛ واجهة LinkGuard مبنية عليه أصلًا.",
+                    description = if (settings.darkTheme) "مفعّل — خلفية داكنة فاخرة مع لمسات ذهبية" else "معطّل — مظهر فاتح دافئ مع لمسات ذهبية",
                     checked = settings.darkTheme,
                     onCheckedChange = onDarkThemeChange,
                 )
@@ -154,74 +162,78 @@ fun SettingsScreen(
 
         item {
             GlassCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LinkGuardMark(size = 46.dp, glowing = false)
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = "LinkGuard Premium",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                        )
-                        Text(
-                            text = "الإصدار ${BuildConfig.VERSION_NAME} · Scan. Detect. Stay Safe.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondary,
-                        )
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LinkGuardMark(size = 50.dp, glowing = false)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = "LinkGuard Premium",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = palette.goldText,
+                            )
+                            Text(
+                                text = "الإصدار ${BuildConfig.VERSION_NAME} · Scan. Detect. Stay Safe.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.inkSecondary,
+                            )
+                        }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    HairlineDivider(modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "فحص الروابط محليًا بست طبقات: تحليل الرابط، فحص النطاق، كشف التصيّد، فحص إعادة التوجيه، فحص SSL، وفحص السمعة. لا حسابات، ولا تتبع، ولا تحليلات. السجل يبقى في قاعدة بيانات محلية على هذا الجهاز.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.inkSecondary,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "تنبيه أمني: HTTPS وحده ليس دليل أمان، وغياب التحذيرات ليس دليل أمان قاطعًا.",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.goldText,
+                    )
                 }
-                Spacer(Modifier.height(12.dp))
-                HairlineDivider()
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = "فحص الروابط محليًا بست طبقات: تحليل البنية، النطاق، التصيّد، التحويلات، شهادة SSL، والسمعة. لا حسابات، ولا تتبع، ولا تحليلات. السجل يبقى في قاعدة بيانات محلية على هذا الجهاز.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary,
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "HTTPS لا يعني أن الموقع صادق، وغياب التحذيرات ليس دليلًا قاطعًا على الأمان.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MediumAmber,
-                )
             }
         }
     }
 
     if (showExternalConsent) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { showExternalConsent = false }) {
-            GlassCard(padding = PaddingValues(22.dp), glow = MediumAmber, glowAlpha = 0.2f) {
+            GlassCard(padding = PaddingValues(22.dp), glow = GoldPrimary, glowAlpha = 0.22f) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         imageVector = LgIcons.Globe,
                         contentDescription = null,
-                        tint = MediumAmber,
-                        modifier = Modifier.size(28.dp),
+                        tint = palette.goldIcon,
+                        modifier = Modifier.size(30.dp),
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
                         text = "موافقة على مشاركة الرابط",
                         style = MaterialTheme.typography.headlineSmall,
-                        color = TextPrimary,
+                        color = palette.ink,
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "عند تفعيل هذا الخيار سيُرسل الرابط الذي تفحصه إلى خدمة سمعة خارجية للتحقق من سمعته. لا تفعّله إن كنت تفحص روابط خاصة أو تحتوي بياناتك.",
+                        text = "عند تفعيل هذا الخيار سيُرسل الرابط الذي تفحصه إلى خدمة سمعة خارجية للتحقق من سمعته. لا تفعّله إن كنت تفحص روابط خاصة أو حساسة أو تحتوي بياناتك.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary,
+                        color = palette.inkSecondary,
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         GlassActionButton(
                             text = "إلغاء",
+                            accent = palette.inkSecondary,
                             modifier = Modifier.weight(1f),
                             onClick = { showExternalConsent = false },
                         )
                         GlassActionButton(
                             text = "أوافق",
-                            accent = MediumAmber,
+                            accent = GoldLight,
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 showExternalConsent = false
@@ -244,39 +256,41 @@ private fun UpdateCard(
     onPermission: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val palette = LocalLinkGuardPalette.current
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        glow = if (state is UpdateState.Available) EmeraldNeon else null,
-        glowAlpha = 0.16f,
+        glow = if (state is UpdateState.Available) GoldPrimary else null,
+        glowAlpha = 0.18f,
         padding = PaddingValues(18.dp),
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(EmeraldNeon.copy(alpha = 0.1f)),
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(GoldPrimary.copy(alpha = 0.14f))
+                        .border(1.dp, GoldPrimary.copy(alpha = 0.34f), RoundedCornerShape(13.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = LgIcons.Download,
                         contentDescription = null,
-                        tint = EmeraldNeon,
-                        modifier = Modifier.size(16.dp),
+                        tint = palette.goldIcon,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
-                Spacer(Modifier.width(11.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "تحديثات LinkGuard",
+                        text = "التحديثات الفورية (OTA)",
                         style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
+                        color = palette.ink,
                     )
                     Text(
                         text = "الإصدار الحالي ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                         style = MaterialTheme.typography.labelSmall,
-                        color = TextTertiary,
+                        color = palette.inkTertiary,
                         fontFamily = FontFamily.Monospace,
                     )
                 }
@@ -292,45 +306,44 @@ private fun UpdateCard(
                 )
             }
 
-            Spacer(Modifier.height(10.dp))
-            HairlineDivider()
+            Spacer(Modifier.height(12.dp))
+            HairlineDivider(modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
 
             when (state) {
                 is UpdateState.Idle -> Text(
-                    text = "تحقّق من توفر إصدار جديد وتنزيله وتثبيته مباشرة من التطبيق.",
+                    text = "تحقّق من توفر إصدار جديد وتنزيله وتثبيته مباشرة من داخل التطبيق.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
+                    color = palette.inkSecondary,
                 )
                 is UpdateState.Checking -> Text(
                     text = "جارٍ التحقق من آخر إصدار…",
                     style = MaterialTheme.typography.bodySmall,
-                    color = IceBlue,
+                    color = palette.goldText,
                 )
                 is UpdateState.UpToDate -> Text(
                     text = "أنت تستخدم أحدث إصدار متاح.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = EmeraldNeon,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SafeGreen,
                 )
                 is UpdateState.Available -> Column {
                     Text(
                         text = "يتوفر إصدار جديد ${state.versionName}",
                         style = MaterialTheme.typography.labelLarge,
-                        color = EmeraldNeon,
+                        color = palette.goldText,
                     )
                     if (state.notes.isNotBlank()) {
                         Text(
                             text = state.notes,
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
+                            color = palette.inkSecondary,
                         )
                     }
                     Spacer(Modifier.height(10.dp))
-                    GlassActionButton(
-                        text = "تنزيل وتثبيت",
+                    NeonScanButton(
+                        text = "تنزيل وتثبيت التحديث",
                         icon = LgIcons.Download,
-                        accent = EmeraldNeon,
-                        modifier = Modifier.fillMaxWidth(),
                         onClick = { onDownload(state) },
                     )
                 }
@@ -338,7 +351,7 @@ private fun UpdateCard(
                     Text(
                         text = "جارٍ تنزيل التحديث… ${state.progress}%",
                         style = MaterialTheme.typography.bodySmall,
-                        color = IceBlue,
+                        color = palette.goldText,
                     )
                     Spacer(Modifier.height(8.dp))
                     Box(
@@ -346,41 +359,39 @@ private fun UpdateCard(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.08f)),
+                            .background(palette.track),
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(state.progress / 100f)
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(EmeraldNeon),
+                                .background(GoldActionBrush),
                         )
                     }
                 }
-                is UpdateState.ReadyToInstall -> GlassActionButton(
-                    text = "تثبيت التحديث",
+                is UpdateState.ReadyToInstall -> NeonScanButton(
+                    text = "تثبيت التحديث الآن",
                     icon = LgIcons.Check,
-                    accent = EmeraldNeon,
-                    modifier = Modifier.fillMaxWidth(),
                     onClick = { onInstall(state.apkPath) },
                 )
                 is UpdateState.NeedsInstallPermission -> Column {
                     Text(
                         text = "يلزم السماح بتثبيت التطبيقات من هذا المصدر لإكمال التحديث.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MediumAmber,
+                        color = palette.goldText,
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         GlassActionButton(
                             text = "فتح الإعدادات",
-                            accent = MediumAmber,
+                            accent = GoldLight,
                             modifier = Modifier.weight(1f),
                             onClick = onPermission,
                         )
                         GlassActionButton(
                             text = "تثبيت",
-                            accent = EmeraldNeon,
+                            accent = SafeGreen,
                             modifier = Modifier.weight(1f),
                             onClick = { onInstall(state.apkPath) },
                         )
@@ -406,16 +417,18 @@ private fun UpdateCard(
 
 @Composable
 private fun GroupLabel(text: String, icon: ImageVector) {
+    val palette = LocalLinkGuardPalette.current
     Row(
-        modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+        modifier = Modifier.padding(top = 4.dp, start = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = TextTertiary, modifier = Modifier.size(12.dp))
+        Icon(icon, contentDescription = null, tint = palette.goldIcon, modifier = Modifier.size(13.dp))
         Spacer(Modifier.width(7.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = TextTertiary,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = palette.goldText,
         )
     }
 }
@@ -424,7 +437,7 @@ private fun GroupLabel(text: String, icon: ImageVector) {
 private fun SettingsCard(content: @Composable () -> Unit) {
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+        padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
     ) {
         Column { content() }
     }
@@ -438,31 +451,32 @@ private fun SettingRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val palette = LocalLinkGuardPalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 12.dp),
+            .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(if (checked) EmeraldNeon.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.04f))
+                .size(40.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(GoldPrimary.copy(alpha = if (checked) 0.16f else 0.08f))
                 .border(
                     1.dp,
-                    if (checked) EmeraldNeon.copy(alpha = 0.25f) else GlassBorder,
-                    RoundedCornerShape(9.dp),
+                    GoldPrimary.copy(alpha = if (checked) 0.36f else 0.18f),
+                    RoundedCornerShape(13.dp),
                 ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (checked) EmeraldNeon else TextTertiary,
-                modifier = Modifier.size(15.dp),
+                tint = if (checked) palette.goldIcon else palette.inkTertiary,
+                modifier = Modifier.size(18.dp),
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -470,12 +484,12 @@ private fun SettingRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
+                color = palette.ink,
             )
             Text(
                 text = description,
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary,
+                color = palette.inkSecondary,
             )
         }
         Spacer(Modifier.width(8.dp))
@@ -483,11 +497,12 @@ private fun SettingRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color(0xFF04241A),
-                checkedTrackColor = EmeraldNeon,
-                uncheckedThumbColor = TextTertiary,
-                uncheckedTrackColor = Color.White.copy(alpha = 0.08f),
-                uncheckedBorderColor = GlassBorder,
+                checkedThumbColor = Color.White,
+                checkedTrackColor = GoldPrimary,
+                checkedBorderColor = GoldLight,
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = palette.track,
+                uncheckedBorderColor = GoldPrimary.copy(alpha = 0.28f),
             ),
         )
     }

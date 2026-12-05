@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 import com.f0uri.linkguard.engine.model.LayerId
 
 /**
- * Minimal premium icon set — 24dp grid, 1.7dp strokes, rounded caps.
+ * Minimal luxury icon set — 24dp grid, 1.8dp strokes, rounded caps.
  * Hand-built as ImageVectors so the app does not need the extended icon pack.
  */
 object LgIcons {
@@ -25,7 +25,7 @@ object LgIcons {
         ).apply {
             path(
                 stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.7f,
+                strokeLineWidth = 1.8f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
                 fill = null,
@@ -52,7 +52,7 @@ object LgIcons {
     ).apply {
         path(
             stroke = SolidColor(Color.White),
-            strokeLineWidth = 1.7f,
+            strokeLineWidth = 1.8f,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
             fill = null,
@@ -69,6 +69,37 @@ object LgIcons {
             lineTo(15.4f, 9.4f)
         }
     }.build()
+
+    val Report: ImageVector = strokeIcon("Report") {
+        moveTo(7.0f, 3.6f)
+        lineTo(14.2f, 3.6f)
+        lineTo(18.6f, 8.0f)
+        lineTo(18.6f, 19.2f)
+        curveTo(18.6f, 20.0f, 18.0f, 20.6f, 17.2f, 20.6f)
+        lineTo(7.0f, 20.6f)
+        curveTo(6.2f, 20.6f, 5.6f, 20.0f, 5.6f, 19.2f)
+        lineTo(5.6f, 5.0f)
+        curveTo(5.6f, 4.2f, 6.2f, 3.6f, 7.0f, 3.6f)
+        close()
+        moveTo(14.0f, 3.8f)
+        lineTo(14.0f, 8.2f)
+        lineTo(18.4f, 8.2f)
+        moveTo(8.8f, 12.4f)
+        lineTo(15.4f, 12.4f)
+        moveTo(8.8f, 16.2f)
+        lineTo(13.4f, 16.2f)
+    }
+
+    val Moon: ImageVector = strokeIcon("Moon") {
+        moveTo(20.4f, 14.2f)
+        curveTo(19.2f, 14.6f, 17.9f, 14.8f, 16.6f, 14.6f)
+        curveTo(12.6f, 14.0f, 9.8f, 10.4f, 10.4f, 6.4f)
+        curveTo(10.6f, 5.2f, 11.1f, 4.1f, 11.8f, 3.2f)
+        curveTo(7.4f, 3.6f, 4.0f, 7.4f, 4.0f, 12.0f)
+        curveTo(4.0f, 16.9f, 8.0f, 20.8f, 12.9f, 20.8f)
+        curveTo(16.6f, 20.8f, 19.7f, 18.5f, 20.4f, 14.2f)
+        close()
+    }
 
     val Link: ImageVector = strokeIcon("Link") {
         moveTo(9.6f, 14.4f)
@@ -280,11 +311,12 @@ object LgIcons {
     }
 
     val ArrowBack: ImageVector = strokeIcon("ArrowBack") {
-        moveTo(20.0f, 12.0f)
-        lineTo(4.4f, 12.0f)
-        moveTo(10.6f, 5.8f)
-        lineTo(4.4f, 12.0f)
-        lineTo(10.6f, 18.2f)
+        // Points right in RTL ("رجوع")
+        moveTo(4.4f, 12.0f)
+        lineTo(19.6f, 12.0f)
+        moveTo(13.4f, 5.8f)
+        lineTo(19.6f, 12.0f)
+        lineTo(13.4f, 18.2f)
     }
 
     val Trash: ImageVector = strokeIcon("Trash") {

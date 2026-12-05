@@ -52,7 +52,7 @@ object ReportFormatter {
         appendLine("توصية أمنية:")
         appendLine(report.recommendation)
         appendLine()
-        appendLine("تنبيه: HTTPS لا يعني أن الموقع صادق، وغياب التحذيرات ليس دليلًا قاطعًا على الأمان.")
+        appendLine("تنبيه أمني: HTTPS وحده ليس دليل أمان، وغياب التحذيرات ليس دليل أمان قاطعًا.")
         appendLine("— LinkGuard · Scan. Detect. Stay Safe.")
     }
 
@@ -60,9 +60,9 @@ object ReportFormatter {
         LayerId.URL_ANALYSIS -> "تحليل الرابط"
         LayerId.DOMAIN_CHECK -> "فحص النطاق"
         LayerId.PHISHING_DETECTION -> "كشف التصيّد"
-        LayerId.REDIRECT_CHECK -> "تتبع التحويلات"
-        LayerId.SSL_CHECK -> "شهادة SSL"
-        LayerId.REPUTATION_CHECK -> "السمعة"
+        LayerId.REDIRECT_CHECK -> "فحص إعادة التوجيه"
+        LayerId.SSL_CHECK -> "فحص SSL"
+        LayerId.REPUTATION_CHECK -> "فحص السمعة"
     }
 
     fun layerIndex(id: LayerId): Int = when (id) {

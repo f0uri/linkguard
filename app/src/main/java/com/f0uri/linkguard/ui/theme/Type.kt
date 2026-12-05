@@ -9,7 +9,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import com.f0uri.linkguard.R
 
-/** IBM Plex Sans Arabic — full Arabic coverage with a technical, premium feel. */
+/** IBM Plex Sans Arabic — full Arabic coverage with a technical, luxury feel. */
 val LinkGuardSans = FontFamily(
     Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
     Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
@@ -17,7 +17,7 @@ val LinkGuardSans = FontFamily(
     Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold),
 )
 
-/** Latin-only display face for the wordmark and the SCAN NOW button. */
+/** Monospace face for URLs, domains, and technical identifiers. */
 val LinkGuardMono = FontFamily.Monospace
 
 private val defaultLineHeight = LineHeightStyle(
@@ -37,36 +37,36 @@ val LinkGuardTypography = Typography(
     headlineMedium = TextStyle(
         fontFamily = LinkGuardSans,
         fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 36.sp,
+        fontSize = 24.sp,
+        lineHeight = 34.sp,
         lineHeightStyle = defaultLineHeight,
     ),
     headlineSmall = TextStyle(
         fontFamily = LinkGuardSans,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 21.sp,
-        lineHeight = 30.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp,
+        lineHeight = 29.sp,
         lineHeightStyle = defaultLineHeight,
     ),
     titleLarge = TextStyle(
         fontFamily = LinkGuardSans,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 18.sp,
-        lineHeight = 27.sp,
+        lineHeight = 26.sp,
         lineHeightStyle = defaultLineHeight,
     ),
     titleMedium = TextStyle(
         fontFamily = LinkGuardSans,
-        fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
-        lineHeight = 25.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.5.sp,
+        lineHeight = 24.sp,
         lineHeightStyle = defaultLineHeight,
     ),
     bodyLarge = TextStyle(
         fontFamily = LinkGuardSans,
         fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 25.sp,
+        fontSize = 14.5.sp,
+        lineHeight = 24.sp,
         lineHeightStyle = defaultLineHeight,
     ),
     bodyMedium = TextStyle(
@@ -86,7 +86,7 @@ val LinkGuardTypography = Typography(
     labelLarge = TextStyle(
         fontFamily = LinkGuardSans,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
+        fontSize = 13.5.sp,
         lineHeight = 20.sp,
         lineHeightStyle = defaultLineHeight,
     ),
@@ -100,9 +100,9 @@ val LinkGuardTypography = Typography(
     labelSmall = TextStyle(
         fontFamily = LinkGuardSans,
         fontWeight = FontWeight.Medium,
-        fontSize = 10.5.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.4.sp,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.2.sp,
         lineHeightStyle = defaultLineHeight,
     ),
 )

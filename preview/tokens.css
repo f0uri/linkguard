@@ -1,42 +1,32 @@
 /**
- * LinkGuard design tokens shared by the live preview.
- * These mirror app/src/main/java/com/f0uri/linkguard/ui/theme/Color.kt,
- * Type.kt and the component paddings exactly, so the browser preview and the
- * Compose build stay visually identical.
+ * LinkGuard Premium design tokens — QRMaster-inspired Golden & Dark Glass palette.
+ * Strictly zero blue. Mirrors app/src/main/java/com/f0uri/linkguard/ui/theme/Color.kt
+ * and Theme.kt so the browser live preview and Compose APK match 1:1.
  */
 :root {
-  /* Brand */
-  --midnight-navy: #060B18;
-  --midnight-elevated: #0A1220;
-  --midnight-card: #0D1728;
-  --emerald-neon: #2BFFA6;
-  --emerald-deep: #00B37A;
-  --emerald-muted: #0F6E52;
-  --ice-blue: #5EB8FF;
-  --ice-blue-deep: #1F6FD1;
+  /* Core Gold & Obsidian Brand */
+  --bg-obsidian: #0D1117;
+  --bg-outer: #080B0F;
+  --gold-1: #E9BE5A;
+  --gold-2: #C9962E;
+  --gold-press-1: #CFA13E;
+  --gold-press-2: #A6761B;
+  --gold-ink: #221802;
 
-  /* Semantic */
-  --safe: #2BFFA6;
-  --low: #7CE38B;
-  --medium: #FFB648;
+  /* Semantic (Zero Blue) */
+  --safe: #2ECC71;
+  --low: #7AD98A;
+  --medium: #E9BE5A;
   --high: #FF8A3D;
   --critical: #FF4D6D;
 
-  /* Text */
-  --text-primary: #EAF1FF;
-  --text-secondary: #8FA3C0;
-  --text-tertiary: #5C6E8A;
+  /* Typography */
+  --font: "IBM Plex Sans Arabic", "Noto Sans Arabic", Tahoma, sans-serif;
+  --mono: "IBM Plex Mono", "SF Mono", "JetBrains Mono", ui-monospace, monospace;
 
-  /* Glass */
-  --glass-top: #111E33;
-  --glass-bottom: #0E1828;
-  --glass-border: rgba(255, 255, 255, 0.16);
-  --glass-border-strong: rgba(255, 255, 255, 0.24);
-
-  --radius-card: 22px;
-  --radius-field: 14px;
-  --radius-button: 20px;
-
-  --font: "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --mono: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+  /* Radii */
+  --radius-card: 26px;
+  --radius-soft: 20px;
+  --radius-field: 16px;
+  --radius-button: 18px;
 }

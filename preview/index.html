@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>LinkGuard Premium — معاينة التصميم</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>LinkGuard Premium — فاحص الروابط ومكافحة التصيّد</title>
 <link rel="icon" href="icon.png" />
 <link rel="stylesheet" href="tokens.css" />
 <link rel="stylesheet" href="app.css" />
@@ -17,51 +17,66 @@
 <script src="app.js" defer></script>
 </head>
 <body>
+<div class="ambient" aria-hidden="true"></div>
 
 <header class="preview-head">
-  <img src="icon.png" alt="LinkGuard" />
+  <div class="head-icon"><img src="icon.png" alt="أيقونة LinkGuard" /></div>
   <div>
-    <h1>LinkGuard Premium — معاينة التصميم</h1>
-    <p>نفس هوية Kotlin + Jetpack Compose: Midnight Navy، Emerald Neon، Dark Glass · اختبار حي لمحرك الفحص</p>
+    <h1>LinkGuard Premium — معاينة التصميم الجديد</h1>
+    <p>هوية ذهبية زجاجية داكنة مستوحاة من QRMaster (#E9BE5A → #C9962E على #0D1117) · محرك فحص حقيقي بست طبقات</p>
   </div>
   <div class="spacer"></div>
-  <span class="badge">معاينة حية · متجاوبة</span>
+  <span class="badge">معاينة تفاعلية حية</span>
   <span class="badge dim">com.f0uri.linkguard</span>
 </header>
 
 <main class="stage">
-  <!-- ======================= PHONE ======================= -->
-  <section class="phone">
-    <div class="screen">
-      <div class="statusbar">
-        <span>LinkGuard</span>
-        <span style="display:flex;align-items:center;gap:6px"><i class="dot"></i>LOCAL ENGINE</span>
+  <!-- ======================= PHONE FRAME ======================= -->
+  <section class="phone" aria-label="واجهة تطبيق LinkGuard Premium">
+    <div class="screen" id="phone-screen">
+      <div class="screen-bg" aria-hidden="true"></div>
+      <div class="island" aria-hidden="true"></div>
+
+      <!-- Status Bar -->
+      <div class="statusbar" aria-hidden="true">
+        <span id="clock">12:00</span>
+        <span class="sic">
+          <svg width="15" height="11" viewBox="0 0 16 12" fill="currentColor"><rect x="0.5" y="7.5" width="2.5" height="4" rx="0.8"/><rect x="4.3" y="5.3" width="2.5" height="6.2" rx="0.8"/><rect x="8.1" y="3" width="2.5" height="8.5" rx="0.8"/><rect x="11.9" y="0.6" width="2.5" height="10.9" rx="0.8"/></svg>
+          <svg width="22" height="11" viewBox="0 0 25 12" fill="none"><rect x="0.6" y="0.8" width="20.5" height="10.4" rx="3" stroke="currentColor" stroke-width="1.2"/><rect x="2.4" y="2.6" width="16.9" height="6.8" rx="1.6" fill="currentColor"/><path d="M22.6 4.2v3.6a1.6 1.6 0 0 0 0-3.6Z" fill="currentColor"/></svg>
+        </span>
       </div>
 
-      <!-- ---------------- HOME ---------------- -->
+      <!-- Persistent Top App Bar: Uncropped Official Icon + Gold Wordmark + Quick Theme Toggle -->
+      <header class="topbar" id="app-topbar">
+        <div class="brand">
+          <div class="brand-icon-wrap">
+            <img src="icon.png" alt="أيقونة LinkGuard الرسمية" class="brand-icon" />
+          </div>
+          <div class="brand-copy">
+            <h1 class="brand-title">LinkGuard</h1>
+            <span class="brand-sub">فاحص الروابط والحماية من التصيّد · Scan. Detect. Stay Safe.</span>
+          </div>
+        </div>
+        <button class="iconbtn" id="btnQuickTheme" type="button" aria-label="تبديل المظهر">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        </button>
+      </header>
+
+      <!-- ---------------- 1. HOME ---------------- -->
       <div class="nav" id="screen-home">
         <div class="stack">
-          <div class="brand">
-            <div class="mark"><img src="icon.png" alt="LinkGuard" /></div>
-            <div class="word">
-              <b>LinkGuard</b>
-              <span>Scan. Detect. Stay Safe.</span>
-            </div>
-            <div class="row-actions">
-              <div class="icon-pill" data-nav="history" title="سجل الفحوصات">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 12a8.4 8.4 0 1 0 2.6-6.1M3.6 8.4V12h3.6M12 8.4v3.8l2.8 1.6"/></svg>
-              </div>
-              <div class="icon-pill" data-nav="settings" title="الإعدادات">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.1 13.6a7.5 7.5 0 0 0 0-3.2l1.9-1.5-1.8-3.1-2.3.9a7.4 7.4 0 0 0-2.6-1.3L14 3h-4l-.3 2.4a7.4 7.4 0 0 0-2.6 1.3l-2.3-.9L3 8.9l1.9 1.5a7.5 7.5 0 0 0 0 3.2L3 15.1l1.8 3.1 2.3-.9a7.4 7.4 0 0 0 2.6 1.3L10 21h4l.3-2.4a7.4 7.4 0 0 0 2.6-1.3l2.3.9 1.8-3.1z"/></svg>
-              </div>
+          <div class="page-head">
+            <div>
+              <h2>فحص الرابط</h2>
+              <p>أدخل الرابط أو الصقه لبدء الفحص الأمني بست طبقات</p>
             </div>
           </div>
 
-          <!-- URL card -->
+          <!-- URL Input Card -->
           <div class="card glow">
             <div class="field-head">
               <span class="ico">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 14.4l4.8-4.8"/><path d="M10.9 6.7l1.7-1.7a3.6 3.6 0 0 1 6.5 2.5 3.6 3.6 0 0 1-1.1 2.5l-1.7 1.7"/><path d="M13.1 17.3l-1.7 1.7a3.6 3.6 0 0 1-6.5-2.5 3.6 3.6 0 0 1 1.1-2.5l1.7-1.7"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 14.4l4.8-4.8"/><path d="M10.9 6.7l1.7-1.7a3.6 3.6 0 0 1 6.5 2.5 3.6 3.6 0 0 1-1.1 2.5l-1.7 1.7"/><path d="M13.1 17.3l-1.7 1.7a3.6 3.6 0 0 1-6.5-2.5 3.6 3.6 0 0 1 1.1-2.5l1.7-1.7"/></svg>
               </span>
               <strong>أدخل الرابط للفحص</strong>
               <span class="pill" id="mode-pill"><span class="led"></span>فحص كامل</span>
@@ -69,27 +84,30 @@
 
             <div class="url-field" id="url-field">
               <svg class="lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="7.2"/><path d="M16 16l4.4 4.4"/></svg>
-              <input id="url-input" type="text" spellcheck="false" placeholder="https://example.com" />
-              <span class="clear-x" id="clear-btn" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              <input id="url-input" type="text" spellcheck="false" placeholder="https://example.com" aria-label="حقل الرابط" />
+              <span class="clear-x" id="clear-btn" hidden title="مسح الحقل">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
               </span>
             </div>
             <div class="err-msg" id="err-msg" hidden></div>
 
-            <div class="btn-row" style="margin-top:14px">
-              <button class="btn-secondary" id="paste-btn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 4.2h5.6M8.4 6.2V4.6c0-.7.5-1.2 1.1-1.2h5c.6 0 1.1.5 1.1 1.2v1.6"/><path d="M8.4 6.2H6.8c-.8 0-1.3.6-1.3 1.3V19c0 .8.5 1.3 1.3 1.3h10.4c.8 0 1.3-.5 1.3-1.3V7.5c0-.7-.5-1.3-1.3-1.3h-1.6"/></svg>
+            <div class="btn-row" style="margin-top:13px">
+              <button class="btn-secondary" id="paste-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 4.2h5.6M8.4 6.2V4.6c0-.7.5-1.2 1.1-1.2h5c.6 0 1.1.5 1.1 1.2v1.6"/><path d="M8.4 6.2H6.8c-.8 0-1.3.6-1.3 1.3V19c0 .8.5 1.3 1.3 1.3h10.4c.8 0 1.3-.5 1.3-1.3V7.5c0-.7-.5-1.3-1.3-1.3h-1.6"/></svg>
                 لصق من الحافظة
               </button>
-              <button class="btn-secondary" id="clear-all" style="flex:.55" disabled>
+              <button class="btn-secondary muted" id="clear-all" type="button" style="flex:.52" disabled>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 مسح
               </button>
             </div>
 
-            <div class="scan-wrap" style="margin-top:18px">
+            <div class="scan-wrap" style="margin-top:16px">
               <div class="scan-glow off" id="scan-glow"></div>
-              <button class="scan-btn" id="scan-btn" disabled>SCAN NOW</button>
+              <button class="scan-btn" id="scan-btn" type="button" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l7.2 2.9v5.7c0 4.8-3.2 8.8-7.2 10-4-1.2-7.2-5.2-7.2-10V5.7z"/><path d="M8.8 11.9l2.3 2.3 4.3-4.8"/></svg>
+                فحص الآن
+              </button>
             </div>
 
             <div class="micro-note" style="margin-top:10px">
@@ -98,121 +116,130 @@
             </div>
           </div>
 
-          <!-- live scan panel -->
+          <!-- Live 6-Layer Scanning Panel -->
           <div class="card" id="scan-panel" hidden>
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-              <strong style="font-size:15px;font-weight:500" id="scan-title">جارٍ تنفيذ الطبقات الست</strong>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+              <strong style="font-size:15px;font-weight:700" id="scan-title">جارٍ تنفيذ الطبقات الست</strong>
               <div style="flex:1"></div>
               <span class="pill" id="scan-counter">0/6</span>
             </div>
             <div id="layer-rows"></div>
           </div>
 
-          <!-- stats -->
+          <!-- Protection & 6-Layer Summary Cards -->
           <div class="grid2">
-            <div class="card metric-card" style="padding:14px">
+            <div class="card metric-card">
               <div class="label">مستوى الحماية</div>
               <div class="gauge" id="gauge"></div>
               <div class="foot" id="gauge-foot">افحص رابطًا للبدء</div>
             </div>
-            <div class="card metric-card" style="padding:14px">
-              <div class="stat-label">المحرك الذكي</div>
+            <div class="card metric-card">
+              <div class="stat-label">محرك الفحص</div>
               <div class="stat-value">6</div>
               <div class="stat-caption">طبقات فحص متتابعة</div>
-              <div class="divider" style="margin:8px 0"></div>
-              <div style="display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--text-secondary)">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#2BFFA6" stroke-width="1.8" stroke-linejoin="round"><path d="M13.4 2.8L5.2 13.4h6.2L10.6 21.2l8.2-10.6h-6.2z"/></svg>
+              <div class="divider" style="margin:9px 0;width:100%"></div>
+              <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-2)">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#E9BE5A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l7.2 2.9v5.7c0 4.8-3.2 8.8-7.2 10-4-1.2-7.2-5.2-7.2-10V5.7z"/><path d="M8.8 11.9l2.3 2.3 4.3-4.8"/></svg>
                 <span id="blocked-count">0 خطر محجوب</span>
               </div>
             </div>
           </div>
 
+          <!-- Recent Scans -->
           <div class="section-title">
             <div>
               <h2>آخر عمليات الفحص</h2>
-              <p>محفوظة على جهازك فقط</p>
+              <p>محفوظة محليًا على جهازك فقط</p>
             </div>
             <span class="link-action" data-nav="history">عرض الكل</span>
           </div>
 
           <div id="recent-list" class="stack tight"></div>
+
+          <p class="disclaimer">
+            الفحص الأساسي يعمل على جهازك دون إرسال رابطك إلى أي خادم. الفحص الشبكي (إعادة التوجيه والشهادة) يفتح اتصالًا بالموقع نفسه فقط.
+          </p>
         </div>
       </div>
 
-      <!-- ---------------- REPORT ---------------- -->
+      <!-- ---------------- 2. REPORT ---------------- -->
       <div class="nav hide" id="screen-report"></div>
 
-      <!-- ---------------- HISTORY ---------------- -->
+      <!-- ---------------- 3. HISTORY ---------------- -->
       <div class="nav hide" id="screen-history"></div>
 
-      <!-- ---------------- SETTINGS ---------------- -->
+      <!-- ---------------- 4. SETTINGS ---------------- -->
       <div class="nav hide" id="screen-settings"></div>
 
-      <!-- dialog layer -->
+      <!-- Modal Dialog Layer -->
       <div class="dialog-backdrop" id="dialog"></div>
 
-      <!-- tab bar -->
-      <nav class="tabbar">
-        <div class="tab active" data-nav="home">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l7.2 2.9v5.7c0 4.8-3.2 8.8-7.2 10-4-1.2-7.2-5.2-7.2-10V5.7z"/></svg>
-          الرئيسية
-        </div>
-        <div class="tab" data-nav="history">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 12a8.4 8.4 0 1 0 2.6-6.1M3.6 8.4V12h3.6M12 8.4v3.8l2.8 1.6"/></svg>
-          السجل
-        </div>
-        <div class="tab" data-nav="settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.1 13.6a7.5 7.5 0 0 0 0-3.2l1.9-1.5-1.8-3.1-2.3.9a7.4 7.4 0 0 0-2.6-1.3L14 3h-4l-.3 2.4a7.4 7.4 0 0 0-2.6 1.3l-2.3-.9L3 8.9l1.9 1.5a7.5 7.5 0 0 0 0 3.2L3 15.1l1.8 3.1 2.3-.9a7.4 7.4 0 0 0 2.6 1.3L10 21h4l.3-2.4a7.4 7.4 0 0 0 2.6-1.3l2.3.9 1.8-3.1z"/></svg>
-          الإعدادات
-        </div>
+      <!-- Floating Pill-Shaped Golden Bottom Tab Bar (QRMaster signature) -->
+      <nav class="tabbar" id="app-tabbar" aria-label="التنقل الرئيسي">
+        <button class="tab active" type="button" data-nav="home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l7.2 2.9v5.7c0 4.8-3.2 8.8-7.2 10-4-1.2-7.2-5.2-7.2-10V5.7z"/></svg>
+          <span>الرئيسية</span>
+        </button>
+        <button class="tab" type="button" data-nav="report">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.6h7.2L18.6 8v11.2c0 .8-.6 1.4-1.4 1.4H7c-.8 0-1.4-.6-1.4-1.4V5c0-.8.6-1.4 1.4-1.4z"/><path d="M14 3.8v4.4h4.4M8.8 12.4h6.6M8.8 16.2h4.6"/></svg>
+          <span>التقرير</span>
+        </button>
+        <button class="tab" type="button" data-nav="history">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 12a8.4 8.4 0 1 0 2.6-6.1M3.6 8.4V12h3.6M12 8.4v3.8l2.8 1.6"/></svg>
+          <span>السجل</span>
+        </button>
+        <button class="tab" type="button" data-nav="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.1 13.6a7.5 7.5 0 0 0 0-3.2l1.9-1.5-1.8-3.1-2.3.9a7.4 7.4 0 0 0-2.6-1.3L14 3h-4l-.3 2.4a7.4 7.4 0 0 0-2.6 1.3l-2.3-.9L3 8.9l1.9 1.5a7.5 7.5 0 0 0 0 3.2L3 15.1l1.8 3.1 2.3-.9a7.4 7.4 0 0 0 2.6 1.3L10 21h4l.3-2.4a7.4 7.4 0 0 0 2.6-1.3l2.3.9 1.8-3.1z"/></svg>
+          <span>الإعدادات</span>
+        </button>
       </nav>
     </div>
   </section>
 
-  <!-- ======================= SIDE PANEL ======================= -->
+  <!-- ======================= INTERACTIVE SIDE PANEL ======================= -->
   <aside class="side">
-    <div class="card">
-      <h3>جرّب المحرك الآن</h3>
-      <p style="margin-bottom:10px">اضغط أحد الأمثلة لفحصه بالمحرك ذاته (نفس قواعد Kotlin في الواجهة أعلاه):</p>
+    <div class="side-card">
+      <h3>جرّب محرك الفحص الآن</h3>
+      <p style="margin-bottom:10px">اختر أي مثال لفحصه مباشرة بنفس قواعد محرك Kotlin ذي الطبقات الست:</p>
       <div class="stack tight" id="samples"></div>
     </div>
 
-    <div class="card">
-      <h3>الهوية البصرية</h3>
+    <div class="side-card">
+      <h3>الهوية البصرية الجديدة (بدون أزرق)</h3>
       <div class="swatches">
-        <div class="swatch"><i style="background:#060B18"></i><span>Midnight</span></div>
-        <div class="swatch"><i style="background:#0E1828"></i><span>Dark Glass</span></div>
-        <div class="swatch"><i style="background:linear-gradient(90deg,#12D48C,#2BFFA6)"></i><span>Emerald</span></div>
-        <div class="swatch"><i style="background:#5EB8FF"></i><span>Ice Blue</span></div>
-        <div class="swatch"><i style="background:#FFB648"></i><span>Amber</span></div>
-        <div class="swatch"><i style="background:#FF4D6D"></i><span>Critical</span></div>
+        <div class="swatch"><i style="background:#0D1117"></i><span>#0D1117</span></div>
+        <div class="swatch"><i style="background:linear-gradient(145deg,#1B212A,#12171E)"></i><span>زجاج داكن</span></div>
+        <div class="swatch"><i style="background:linear-gradient(160deg,#E9BE5A,#C9962E)"></i><span>تدرج ذهبي</span></div>
+        <div class="swatch"><i style="background:#2ECC71"></i><span>آمن</span></div>
+        <div class="swatch"><i style="background:#FF8A3D"></i><span>مرتفع</span></div>
+        <div class="swatch"><i style="background:#FF4D6D"></i><span>حرج</span></div>
       </div>
     </div>
 
-    <div class="card">
-      <h3>الطبقات الست</h3>
+    <div class="side-card">
+      <h3>طبقات الفحص الست</h3>
       <div class="legend">
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9.6 14.4l4.8-4.8"/><path d="M10.9 6.7l1.7-1.7a3.6 3.6 0 0 1 5.4 4.9l-1.7 1.7"/><path d="M13.1 17.3l-1.7 1.7a3.6 3.6 0 0 1-5.4-4.9l1.7-1.7"/></svg>1 — تحليل بنية الرابط</div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.2"/><path d="M3.9 12h16.2M12 3.9c2.6 2.5 3.9 5.3 3.9 8.1s-1.3 5.6-3.9 8.1c-2.6-2.5-3.9-5.3-3.9-8.1S9.4 6.4 12 3.9z"/></svg>2 — فحص النطاق</div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.6"/><path d="M12 12l5.2-5.2"/></svg>3 — كشف التصيّد</div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h11a4.4 4.4 0 0 1 0 8.8H7"/><path d="M15 9.5l-2.8-2.8M15 9.5l-2.8 2.8"/></svg>4 — تتبع التحويلات</div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="6.4" y="10.4" width="13.2" height="10.4" rx="1.4"/><path d="M8.4 10.4V7.6a3.6 3.6 0 0 1 7.2 0v2.8"/></svg>5 — شهادة SSL</div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2.8l7.2 2.9v5.7c0 4.8-3.2 8.8-7.2 10-4-1.2-7.2-5.2-7.2-10V5.7z"/></svg>6 — السمعة (محلية، قابلة للتوسيع)</div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.6 14.4l4.8-4.8"/><path d="M10.9 6.7l1.7-1.7a3.6 3.6 0 0 1 5.4 4.9l-1.7 1.7"/><path d="M13.1 17.3l-1.7 1.7a3.6 3.6 0 0 1-5.4-4.9l1.7-1.7"/></svg>1 — تحليل الرابط</div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.2"/><path d="M3.9 12h16.2M12 3.9c2.6 2.5 3.9 5.3 3.9 8.1s-1.3 5.6-3.9 8.1c-2.6-2.5-3.9-5.3-3.9-8.1S9.4 6.4 12 3.9z"/></svg>2 — فحص النطاق</div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="3.6"/><path d="M12 12l5.2-5.2"/></svg>3 — كشف التصيّد</div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h11a4.4 4.4 0 0 1 0 8.8H7"/><path d="M15 9.5l-2.8-2.8M15 9.5l-2.8 2.8"/></svg>4 — فحص إعادة التوجيه</div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="6.4" y="10.4" width="13.2" height="10.4" rx="1.4"/><path d="M8.4 10.4V7.6a3.6 3.6 0 0 1 7.2 0v2.8"/></svg>5 — فحص SSL</div>
+        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.8l7.2 2.9v5.7c0 4.8-3.2 8.8-7.2 10-4-1.2-7.2-5.2-7.2-10V5.7z"/></svg>6 — فحص السمعة</div>
       </div>
     </div>
 
-    <div class="card">
-      <h3>ملاحظات أمنية</h3>
-      <p>• HTTPS وحده لا يعني أن الموقع صادق.<br/>
-         • غياب التحذيرات ليس دليلًا قاطعًا على الأمان.<br/>
-         • لا تُرسل الروابط الحساسة لخدمات خارجية دون موافقتك — الخيار معطّل افتراضيًا.</p>
+    <div class="side-card">
+      <h3>قواعد الأمان المعتمدة</h3>
+      <p>• HTTPS وحده ليس دليل أمان.<br/>
+         • غياب التحذيرات ليس دليل أمان قاطعًا.<br/>
+         • لا تُرسل الروابط الحساسة إلى خدمات خارجية دون موافقة صريحة من المستخدم.</p>
     </div>
   </aside>
 </main>
 
 <p class="footnote">
-  المعاينة تعمل من الملف نفسه دون اتصال. في التطبيق النهائي: Kotlin + Jetpack Compose، قاعدة بيانات SQLite محلية للسجل،
-  وفحص شبكي (تحويلات + TLS) يجري على الجهاز فقط. لقطات الشاشة في مجلد <code>docs/screenshots</code>.
+  المعاينة الحية تطابق كود التطبيق الأصلي (Kotlin + Jetpack Compose، الحزمة <code>com.f0uri.linkguard</code>).
+  شريط تبويب ذهبي عائم على شكل حبة دواء، بطاقات زجاجية داكنة، ونصوص عربية فصحى كاملة.
 </p>
 
 </body>

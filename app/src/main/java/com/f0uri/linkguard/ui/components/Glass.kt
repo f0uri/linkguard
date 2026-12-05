@@ -17,41 +17,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.f0uri.linkguard.ui.theme.DarkGlass
-import com.f0uri.linkguard.ui.theme.DarkGlassAlt
-import com.f0uri.linkguard.ui.theme.GlassBorder
+import com.f0uri.linkguard.ui.theme.GoldPrimary
+import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
 
-/** Dark-glass card: subtle top-left highlight, hairline border, soft depth shadow. */
+/** Luxury dark-glass & gold card inspired by QRMaster (.glass). */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(26.dp),
     padding: PaddingValues = PaddingValues(18.dp),
     glow: Color? = null,
     glowAlpha: Float = 0.22f,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val border = if (glow != null) glow.copy(alpha = 0.45f) else GlassBorder
+    val palette = LocalLinkGuardPalette.current
+    val border = if (glow != null) glow.copy(alpha = 0.48f) else palette.cardBorder
     Box(
         modifier = modifier
             .shadow(
-                elevation = if (glow != null) 18.dp else 8.dp,
+                elevation = if (glow != null) 18.dp else 10.dp,
                 shape = shape,
-                ambientColor = (glow ?: Color.Black).copy(alpha = if (glow != null) glowAlpha else 0.35f),
-                spotColor = (glow ?: Color.Black).copy(alpha = if (glow != null) glowAlpha else 0.45f),
+                ambientColor = (glow ?: Color.Black).copy(alpha = if (glow != null) glowAlpha else 0.45f),
+                spotColor = (glow ?: GoldPrimary).copy(alpha = if (glow != null) glowAlpha else 0.22f),
             )
             .clip(shape)
             .background(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        DarkGlassAlt.copy(alpha = 0.96f),
-                        DarkGlass.copy(alpha = 0.88f),
+                        palette.cardTop,
+                        palette.cardBottom,
                     ),
                 ),
             )
             .background(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.045f), Color.Transparent),
+                    colors = listOf(palette.cardHighlight, Color.Transparent),
                 ),
             )
             .border(width = 1.dp, color = border, shape = shape)
@@ -60,7 +60,7 @@ fun GlassCard(
     )
 }
 
-/** Thin glass chip used for labels. */
+/** Thin golden/semantic glass pill used for badges and labels. */
 @Composable
 fun GlassPill(
     modifier: Modifier = Modifier,
@@ -71,22 +71,27 @@ fun GlassPill(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.38f), shape)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .background(color.copy(alpha = 0.14f))
+            .border(1.dp, color.copy(alpha = 0.36f), shape)
+            .padding(horizontal = 11.dp, vertical = 4.dp),
         content = content,
     )
 }
 
-/** Hairline divider tuned for the midnight background. */
+/** Warm golden hairline divider. */
 @Composable
-fun HairlineDivider(modifier: Modifier = Modifier, alpha: Float = 0.09f, thickness: Dp = 1.dp) {
+fun HairlineDivider(modifier: Modifier = Modifier, alpha: Float = 0.16f, thickness: Dp = 1.dp) {
+    val palette = LocalLinkGuardPalette.current
     Box(
         modifier = modifier
             .height(thickness)
             .background(
                 Brush.horizontalGradient(
-                    listOf(Color.Transparent, Color.White.copy(alpha = alpha), Color.Transparent),
+                    listOf(
+                        Color.Transparent,
+                        palette.goldText.copy(alpha = alpha),
+                        Color.Transparent,
+                    ),
                 ),
             ),
     )

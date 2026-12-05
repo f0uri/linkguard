@@ -26,19 +26,23 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.f0uri.linkguard.ui.theme.EmeraldDeep
-import com.f0uri.linkguard.ui.theme.EmeraldNeon
+import com.f0uri.linkguard.ui.theme.CriticalRed
+import com.f0uri.linkguard.ui.theme.GoldDeep
+import com.f0uri.linkguard.ui.theme.GoldLight
+import com.f0uri.linkguard.ui.theme.GoldPrimary
 import com.f0uri.linkguard.ui.theme.LinkGuardSans
-import com.f0uri.linkguard.ui.theme.TextSecondary
-import com.f0uri.linkguard.ui.theme.TextTertiary
+import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
+import com.f0uri.linkguard.ui.theme.SafeGreen
 
 /**
- * Protection gauge: an arc that fills with the share of "clean" scans and a
- * confidence read-out underneath. Never shows a fake 100%.
+ * Protection gauge: a golden/semantic 270° arc that fills with the share of clean scans
+ * and a count read-out underneath. Never shows a fake 100%, and uses zero blue.
  */
 @Composable
 fun ProtectionGauge(
@@ -46,25 +50,27 @@ fun ProtectionGauge(
     protection: Float,
     scanned: Int,
     dangerous: Int,
-    diameter: Dp = 96.dp,
+    diameter: Dp = 92.dp,
 ) {
+    val palette = LocalLinkGuardPalette.current
     val animated by animateFloatAsState(
         targetValue = protection.coerceIn(0f, 1f),
         animationSpec = tween(900),
         label = "gauge",
     )
-    val color = when {
-        animated >= 0.75f -> EmeraldNeon
-        animated >= 0.45f -> Color(0xFFFFB648)
-        else -> Color(0xFFFF4D6D)
+    val arcBrush = when {
+        scanned == 0 -> Brush.sweepGradient(listOf(GoldPrimary, GoldLight, GoldPrimary))
+        animated >= 0.75f -> Brush.sweepGradient(listOf(GoldPrimary, GoldLight, SafeGreen, GoldPrimary))
+        animated >= 0.45f -> Brush.sweepGradient(listOf(GoldDeep, GoldLight, GoldPrimary))
+        else -> Brush.sweepGradient(listOf(CriticalRed, Color(0xFFFF8A3D), CriticalRed))
     }
     Box(modifier = modifier.size(diameter), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.size(diameter)) {
-            val stroke = size.minDimension * 0.09f
+            val stroke = size.minDimension * 0.095f
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(
-                color = Color.White.copy(alpha = 0.07f),
+                color = palette.track,
                 startAngle = 135f,
                 sweepAngle = 270f,
                 useCenter = false,
@@ -73,7 +79,7 @@ fun ProtectionGauge(
                 style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
             drawArc(
-                brush = Brush.sweepGradient(listOf(EmeraldDeep, color, Color(0xFF7BEBFF), EmeraldDeep)),
+                brush = arcBrush,
                 startAngle = 135f,
                 sweepAngle = 270f * animated,
                 useCenter = false,
@@ -87,14 +93,14 @@ fun ProtectionGauge(
                 text = "${(animated * 100).toInt()}%",
                 fontFamily = LinkGuardSans,
                 fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-                color = Color.White,
+                fontSize = 21.sp,
+                color = palette.ink,
             )
             Text(
                 text = if (scanned == 0) "غير مُقاس" else "$scanned فحص",
                 fontFamily = LinkGuardSans,
                 fontSize = 10.sp,
-                color = TextSecondary,
+                color = palette.inkSecondary,
             )
         }
     }
@@ -109,6 +115,7 @@ fun MetricBar(
     label: String,
     valueLabel: String,
 ) {
+    val palette = LocalLinkGuardPalette.current
     val animated by animateFloatAsState(
         targetValue = value.coerceIn(0f, 1f),
         animationSpec = tween(800),
@@ -120,12 +127,12 @@ fun MetricBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, fontFamily = LinkGuardSans, fontSize = 12.sp, color = TextSecondary)
+            Text(label, fontFamily = LinkGuardSans, fontSize = 12.5.sp, color = palette.inkSecondary)
             Text(
                 valueLabel,
                 fontFamily = LinkGuardSans,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
                 color = color,
             )
         }
@@ -135,7 +142,7 @@ fun MetricBar(
                 .fillMaxWidth()
                 .height(7.dp)
                 .clip(RoundedCornerShape(50))
-                .background(Color.White.copy(alpha = 0.07f)),
+                .background(palette.track),
         ) {
             Box(
                 modifier = Modifier
@@ -144,7 +151,7 @@ fun MetricBar(
                     .clip(RoundedCornerShape(50))
                     .background(
                         Brush.horizontalGradient(
-                            listOf(color.copy(alpha = 0.65f), color),
+                            listOf(color.copy(alpha = 0.72f), color),
                         ),
                     ),
             )
@@ -176,27 +183,31 @@ fun InfoRow(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    valueColor: Color = Color.White.copy(alpha = 0.92f),
+    valueColor: Color? = null,
     mono: Boolean = false,
 ) {
+    val palette = LocalLinkGuardPalette.current
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(26.dp),
+            .height(28.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             fontFamily = LinkGuardSans,
             fontSize = 12.sp,
-            color = TextTertiary,
-            modifier = Modifier.width(112.dp),
+            color = palette.inkTertiary,
+            modifier = Modifier.width(116.dp),
         )
         Text(
             text = value,
-            fontFamily = if (mono) androidx.compose.ui.text.font.FontFamily.Monospace else LinkGuardSans,
+            fontFamily = if (mono) FontFamily.Monospace else LinkGuardSans,
+            style = androidx.compose.ui.text.TextStyle(
+                textDirection = if (mono) TextDirection.Ltr else TextDirection.Content,
+            ),
             fontSize = 12.5.sp,
-            color = valueColor,
+            color = valueColor ?: palette.ink,
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )

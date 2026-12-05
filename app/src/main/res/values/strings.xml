@@ -5,19 +5,19 @@
 
     <!-- Home -->
     <string name="home_hero_title">LinkGuard</string>
-    <string name="home_hero_tagline">نفحص الرابط قبل أن تفتحه</string>
+    <string name="home_hero_tagline">افحص الرابط قبل أن تفتحه</string>
     <string name="home_input_label">أدخل الرابط للفحص</string>
     <string name="home_input_placeholder">https://example.com</string>
     <string name="home_paste">لصق من الحافظة</string>
-    <string name="home_scan">SCAN NOW</string>
+    <string name="home_scan">فحص الآن</string>
     <string name="home_scanning">جارٍ الفحص…</string>
     <string name="home_clear">مسح</string>
     <string name="home_recent">آخر عمليات الفحص</string>
     <string name="home_recent_empty">لا توجد عمليات فحص بعد. ابدأ بفحص أول رابط.</string>
     <string name="home_view_all">عرض السجل الكامل</string>
     <string name="home_protection_title">مستوى الحماية</string>
-    <string name="home_protection_scan_hint">افحص رابطًا لتفعيل الحماية الكاملة</string>
-    <string name="home_quick_layers">ست طبقات تعمل على جهازك</string>
+    <string name="home_protection_scan_hint">افحص رابطًا للبدء</string>
+    <string name="home_quick_layers">محرك الفحص المتعدد الطبقات</string>
     <string name="home_offline_note">الفحص الأساسي يعمل دون إنترنت ولا يرسل رابطك لأي خادم خارجي.</string>
     <string name="home_paste_empty">الحافظة فارغة أو لا تحتوي رابطًا</string>
     <string name="home_invalid_url">الرجاء إدخال رابط صالح للفحص</string>
@@ -27,9 +27,9 @@
     <string name="layer_url">تحليل الرابط</string>
     <string name="layer_domain">فحص النطاق</string>
     <string name="layer_phishing">كشف التصيّد</string>
-    <string name="layer_redirect">تتبع التحويلات</string>
-    <string name="layer_ssl">شهادة SSL</string>
-    <string name="layer_reputation">السمعة</string>
+    <string name="layer_redirect">فحص إعادة التوجيه</string>
+    <string name="layer_ssl">فحص SSL</string>
+    <string name="layer_reputation">فحص السمعة</string>
     <string name="layer_url_desc">بنية الرابط والترميز والبروتوكول</string>
     <string name="layer_domain_desc">النطاق الحقيقي والامتداد والنطاقات الفرعية</string>
     <string name="layer_phishing_desc">كلمات مشبوهة ونطاقات مقلّدة وأحرف متشابهة</string>
@@ -44,15 +44,15 @@
     <string name="report_reasons">أسباب الاشتباه</string>
     <string name="report_domain">معلومات النطاق</string>
     <string name="report_date">تاريخ الفحص</string>
-    <string name="report_advice">توصية أمنية</string>
-    <string name="report_layers">نتائج الطبقات</string>
+    <string name="report_advice">التوصية الأمنية</string>
+    <string name="report_layers">نتائج الطبقات الست</string>
     <string name="report_copy">نسخ التقرير</string>
     <string name="report_copied">تم نسخ التقرير</string>
     <string name="report_share">مشاركة</string>
     <string name="report_rescan">إعادة الفحص</string>
     <string name="report_open">فتح الرابط</string>
     <string name="report_open_warning_title">فتح رابط خطر؟</string>
-    <string name="report_open_warning_body">هذا الرابط مصنّف كن خطر. قد تؤدي متابعته إلى صفحة تصيّد تسرق بياناتك.</string>
+    <string name="report_open_warning_body">هذا الرابط مصنّف كخطر. قد تؤدي متابعته إلى صفحة تصيّد تسرق بياناتك.</string>
     <string name="report_open_anyway">فتح على مسؤوليتي</string>
     <string name="report_cancel">إلغاء</string>
     <string name="report_no_reasons">لم تُرصد مؤشرات اشتباه</string>
@@ -64,7 +64,7 @@
     <string name="report_domain_subdomains">نطاقات فرعية</string>
     <string name="report_domain_length">طول الرابط</string>
     <string name="report_final_url">الوجهة النهائية</string>
-    <string name="report_disclaimer">HTTPS لا يعني أن الموقع صادق. غياب التحذيرات ليس دليلًا قاطعًا على الأمان.</string>
+    <string name="report_disclaimer">HTTPS وحده لا يعد دليل أمان، وغياب التحذيرات ليس دليل أمان قاطعًا.</string>
 
     <!-- History -->
     <string name="history_title">سجل الفحوصات</string>
@@ -85,10 +85,10 @@
     <string name="settings_external">خدمات السمعة الخارجية</string>
     <string name="settings_external_desc">إرسال الرابط إلى خدمة سمعة خارجية. معطّل افتراضيًا، ولا يعمل إلا بموافقتك الصريحة.</string>
     <string name="settings_external_consent_title">موافقة على مشاركة الرابط</string>
-    <string name="settings_external_consent_body">سيُرسل الرابط الذي تفحصه إلى خدمة سمعة خارجية. لا تفعل ذلك مع روابط خاصة أو تحتوي بياناتك.</string>
+    <string name="settings_external_consent_body">سيُرسل الرابط الذي تفحصه إلى خدمة سمعة خارجية. لا تفعل ذلك مع روابط خاصة أو حساسة أو تحتوي بياناتك.</string>
     <string name="settings_agree">أوافق</string>
     <string name="settings_theme">الوضع الداكن</string>
-    <string name="settings_theme_desc">الوضع الداكن مفعّل افتراضيًا لحماية العين وتوفير الطاقة.</string>
+    <string name="settings_theme_desc">لوحة ذهبية زجاجية على خلفية داكنة فاخرة مفعّلة افتراضيًا.</string>
     <string name="settings_browser_guard">حماية التصفح</string>
     <string name="settings_browser_guard_desc">فحص الروابط قبل فتحها من التطبيقات الأخرى، وعرض تحذير عند الاشتباه.</string>
     <string name="settings_updates">التحديثات</string>
@@ -103,7 +103,7 @@
     <string name="settings_open_permission">فتح الإعدادات</string>
     <string name="settings_update_failed">تعذّر التحقق من التحديثات</string>
     <string name="settings_about">عن التطبيق</string>
-    <string name="settings_about_body">LinkGuard Premium — فحص الروابط والتصدي للتصيّد. كل الفحص الأساسي يجري على جهازك، ولا تُرسل أي بيانات دون موافقتك.</string>
+    <string name="settings_about_body">LinkGuard Premium — فحص الروابط ومكافحة التصيّد بست طبقات متتابعة. كل الفحص الأساسي يجري على جهازك، ولا تُرسل أي بيانات دون موافقتك.</string>
     <string name="settings_privacy">الخصوصية أولًا</string>
     <string name="settings_privacy_body">لا حسابات، ولا تتبع، ولا تحليلات. السجل يبقى في قاعدة بيانات محلية على هذا الجهاز.</string>
     <string name="settings_install_unknown_sources">تثبيت التحديثات يتطلب السماح بهذا التطبيق كمصدر.</string>
@@ -118,10 +118,12 @@
     <string name="guard_continue">متابعة رغم التحذير</string>
     <string name="guard_scanning">جارٍ فحص الرابط قبل فتحه…</string>
     <string name="guard_safe_title">الرابط آمن</string>
-    <string name="guard_safe_body">لم تُرصد مؤشرات خطورة، لكن ذلك لا يضمن السلامة الكاملة.</string>
+    <string name="guard_safe_body">لم تُرصد مؤشرات خطورة، لكن غياب التحذيرات ليس دليل أمان قاطعًا.</string>
     <string name="guard_open">فتح الرابط</string>
 
     <!-- Common -->
+    <string name="common_home">الرئيسية</string>
+    <string name="common_report">التقرير</string>
     <string name="common_back">رجوع</string>
     <string name="common_close">إغلاق</string>
     <string name="common_settings">الإعدادات</string>

@@ -3,6 +3,7 @@ package com.f0uri.linkguard.ui.components
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -43,77 +44,96 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.f0uri.linkguard.ui.theme.EmeraldNeon
-import com.f0uri.linkguard.ui.theme.IceBlue
-import com.f0uri.linkguard.ui.theme.LinkGuardMono
+import com.f0uri.linkguard.ui.theme.GoldActionBrush
+import com.f0uri.linkguard.ui.theme.GoldActionPressedBrush
+import com.f0uri.linkguard.ui.theme.GoldInk
+import com.f0uri.linkguard.ui.theme.GoldLight
+import com.f0uri.linkguard.ui.theme.GoldPrimary
 import com.f0uri.linkguard.ui.theme.LinkGuardSans
+import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
 
-/** Emerald → mint → ice gradient shared by the primary actions. */
-val PrimaryGradient = Brush.horizontalGradient(
-    colors = listOf(Color(0xFF12D48C), Color(0xFF2BFFA6), Color(0xFF7BEBFF)),
-)
+/** Royal Gold gradient (#E9BE5A -> #C9962E) shared by primary actions. */
+val PrimaryGradient = GoldActionBrush
 
 /**
- * The signature SCAN NOW button: neon gradient, breathing bloom and a dark inner
- * label so the glow never hurts readability.
+ * Primary golden CTA button ("فحص الآن") inspired by QRMaster's .btn-gold:
+ * #E9BE5A -> #C9962E gradient, warm golden glow, dark-gold ink (#221802) for crisp contrast.
  */
 @Composable
 fun NeonScanButton(
     modifier: Modifier = Modifier,
-    text: String = "SCAN NOW",
+    text: String = "فحص الآن",
     loading: Boolean = false,
     enabled: Boolean = true,
-    icon: ImageVector? = null,
+    icon: ImageVector? = LgIcons.ShieldCheck,
     onClick: () -> Unit,
 ) {
+    val palette = LocalLinkGuardPalette.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val pulse = rememberInfiniteTransition(label = "neonPulse")
+    val pulse = rememberInfiniteTransition(label = "goldPulse")
     val breath by pulse.animateFloat(
-        initialValue = 0.55f,
-        targetValue = 1f,
+        initialValue = 0.52f,
+        targetValue = 0.95f,
         animationSpec = infiniteRepeatable(
-            animation = tween(2200, easing = LinearEasing),
+            animation = tween(2400, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "breath",
     )
 
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(18.dp)
     val scale by animatePressScale(pressed)
+    val disabledBrush = Brush.horizontalGradient(
+        listOf(
+            palette.track,
+            palette.track,
+        ),
+    )
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(62.dp)
+            .height(58.dp)
             .scale(scale),
         contentAlignment = Alignment.Center,
     ) {
-        // Bloom (not clipped, sits behind the button).
+        // Warm golden ambient bloom behind the CTA.
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .height(56.dp)
-                .offset(y = 4.dp)
-                .blur(22.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
-                .alpha(if (enabled) 0.55f * breath + 0.2f else 0.12f)
+                .fillMaxWidth(0.92f)
+                .height(48.dp)
+                .offset(y = 5.dp)
+                .blur(20.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+                .alpha(if (enabled) 0.45f * breath + 0.15f else 0.06f)
                 .background(PrimaryGradient, shape),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(58.dp)
+                .height(54.dp)
                 .shadow(
-                    elevation = 10.dp,
+                    elevation = if (enabled) 12.dp else 0.dp,
                     shape = shape,
-                    ambientColor = EmeraldNeon.copy(alpha = 0.55f),
-                    spotColor = EmeraldNeon.copy(alpha = 0.65f),
+                    ambientColor = GoldPrimary.copy(alpha = 0.55f),
+                    spotColor = GoldPrimary.copy(alpha = 0.68f),
                 )
                 .clip(shape)
-                .background(if (enabled) PrimaryGradient else Brush.horizontalGradient(listOf(Color(0xFF1B2A3F), Color(0xFF243349))))
-                .border(1.dp, Color.White.copy(alpha = if (enabled) 0.35f else 0.08f), shape)
+                .background(
+                    when {
+                        !enabled -> disabledBrush
+                        pressed -> GoldActionPressedBrush
+                        else -> GoldActionBrush
+                    },
+                )
+                .border(
+                    width = 1.dp,
+                    color = if (enabled) Color(0x66FFF5DA) else palette.line,
+                    shape = shape,
+                )
                 .clickable(
                     interactionSource = interaction,
-                    indication = ripple(color = Color(0xFF06281C)),
+                    indication = ripple(color = GoldInk),
                     enabled = enabled && !loading,
                     role = Role.Button,
                     onClick = onClick,
@@ -126,27 +146,34 @@ fun NeonScanButton(
             ) {
                 if (loading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = Color(0xFF04241A),
-                        strokeWidth = 2.4.dp,
+                        modifier = Modifier.size(19.dp),
+                        color = GoldInk,
+                        strokeWidth = 2.3.dp,
+                    )
+                    Box(Modifier.size(9.dp))
+                    Text(
+                        text = text,
+                        fontFamily = LinkGuardSans,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = GoldInk,
                     )
                 } else {
                     if (icon != null) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = Color(0xFF04241A),
+                            tint = if (enabled) GoldInk else palette.inkTertiary,
                             modifier = Modifier.size(20.dp),
                         )
                         Box(Modifier.size(8.dp))
                     }
                     Text(
                         text = text,
-                        fontFamily = LinkGuardMono,
+                        fontFamily = LinkGuardSans,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        letterSpacing = 3.sp,
-                        color = Color(0xFF04241A),
+                        fontSize = 16.sp,
+                        color = if (enabled) GoldInk else palette.inkTertiary,
                     )
                 }
             }
@@ -154,28 +181,49 @@ fun NeonScanButton(
     }
 }
 
-/** Secondary glass action (paste, copy, rescan…). */
+/** Secondary golden-glass action button matching QRMaster's .btn / .mini-btn. */
 @Composable
 fun GlassActionButton(
     modifier: Modifier = Modifier,
     text: String,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    accent: Color = IceBlue,
+    accent: Color = GoldLight,
     height: Dp = 46.dp,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val palette = LocalLinkGuardPalette.current
+    val shape = RoundedCornerShape(15.dp)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animatePressScale(pressed)
+
+    val isDefaultGold = accent == GoldLight || accent == GoldPrimary
+    val bgBrush = when {
+        !enabled -> Brush.verticalGradient(listOf(palette.inputBg, palette.inputBg))
+        pressed && isDefaultGold -> GoldActionPressedBrush
+        isDefaultGold -> Brush.linearGradient(listOf(palette.secBtnTop, palette.secBtnBottom))
+        else -> Brush.linearGradient(listOf(accent.copy(alpha = 0.16f), accent.copy(alpha = 0.08f)))
+    }
+    val borderColor = when {
+        !enabled -> palette.line
+        isDefaultGold -> palette.secBtnBorder
+        else -> accent.copy(alpha = 0.42f)
+    }
+    val contentColor = when {
+        !enabled -> palette.inkTertiary
+        pressed && isDefaultGold -> GoldInk
+        isDefaultGold -> palette.goldText
+        else -> accent
+    }
+
     Box(
         modifier = modifier
             .height(height)
             .scale(scale)
             .clip(shape)
-            .background(Color.White.copy(alpha = if (enabled) 0.06f else 0.03f))
-            .border(1.dp, accent.copy(alpha = if (enabled) 0.32f else 0.12f), shape)
+            .background(bgBrush)
+            .border(1.dp, borderColor, shape)
             .clickable(
                 interactionSource = interaction,
                 indication = ripple(color = accent),
@@ -183,7 +231,7 @@ fun GlassActionButton(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 13.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -191,7 +239,7 @@ fun GlassActionButton(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (enabled) accent else accent.copy(alpha = 0.4f),
+                    tint = contentColor,
                     modifier = Modifier.size(16.dp),
                 )
                 Box(Modifier.size(7.dp))
@@ -199,9 +247,10 @@ fun GlassActionButton(
             Text(
                 text = text,
                 fontFamily = LinkGuardSans,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Bold,
                 fontSize = 13.5.sp,
-                color = if (enabled) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.35f),
+                color = contentColor,
+                maxLines = 1,
             )
         }
     }
@@ -209,8 +258,8 @@ fun GlassActionButton(
 
 @Composable
 private fun animatePressScale(pressed: Boolean) =
-    androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (pressed) 0.97f else 1f,
+    animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
         animationSpec = tween(120),
         label = "pressScale",
     )
