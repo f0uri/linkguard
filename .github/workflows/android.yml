@@ -17,6 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    defaults:
+      run:
+        # Never let a piped `tee` hide a Gradle failure.
+        shell: bash --noprofile --norc -eo pipefail {0}
 
     steps:
       - name: Checkout
