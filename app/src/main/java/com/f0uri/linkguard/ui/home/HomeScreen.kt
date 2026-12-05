@@ -1,8 +1,6 @@
 package com.f0uri.linkguard.ui.home
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,691 +13,566 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.f0uri.linkguard.data.ReportFormatter
+import com.f0uri.linkguard.data.AppSettings
 import com.f0uri.linkguard.engine.model.LayerId
-import com.f0uri.linkguard.engine.model.LayerStatus
+import com.f0uri.linkguard.engine.model.RiskLevel
 import com.f0uri.linkguard.engine.model.ScanReport
 import com.f0uri.linkguard.ui.ScanUiState
-import com.f0uri.linkguard.ui.components.GlassActionButton
+import com.f0uri.linkguard.ui.components.GhostButton
+import com.f0uri.linkguard.ui.components.GitBuildBadgeTone
+import com.f0uri.linkguard.ui.components.GitBuildRowIcon
+import com.f0uri.linkguard.ui.components.GitBuildSectionHeader
+import com.f0uri.linkguard.ui.components.GitBuildStatusBadge
 import com.f0uri.linkguard.ui.components.GlassCard
-import com.f0uri.linkguard.ui.components.GlassPill
-import com.f0uri.linkguard.ui.components.HairlineDivider
+import com.f0uri.linkguard.ui.components.GlassSoftCard
 import com.f0uri.linkguard.ui.components.LgIcons
-import com.f0uri.linkguard.ui.components.NeonScanButton
-import com.f0uri.linkguard.ui.components.ProtectionGauge
-import com.f0uri.linkguard.ui.components.SectionTitle
-import com.f0uri.linkguard.ui.theme.CriticalRed
-import com.f0uri.linkguard.ui.theme.GoldLight
-import com.f0uri.linkguard.ui.theme.GoldPrimary
-import com.f0uri.linkguard.ui.theme.LinkGuardSans
-import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
-import com.f0uri.linkguard.ui.theme.SafeGreen
-import com.f0uri.linkguard.ui.theme.color
+import com.f0uri.linkguard.ui.components.arabicTitle
+import com.f0uri.linkguard.ui.components.arabicSubtitle
+import com.f0uri.linkguard.ui.components.riskLabelText
+import com.f0uri.linkguard.ui.components.riskSummaryText
+import com.f0uri.linkguard.ui.components.LayerProgressList
+import com.f0uri.linkguard.ui.components.NeonButton
+import com.f0uri.linkguard.ui.components.ScanningRadar
+import com.f0uri.linkguard.ui.theme.LG
+import com.f0uri.linkguard.ui.theme.LinkGuardMono
+import com.f0uri.linkguard.ui.theme.Palette
 
-/** The home screen: golden/glass URL scanner, 6-layer live progress, protection gauge, and recent history. */
+private data class DemoLink(val label: String, val url: String, val dangerous: Boolean)
+
+private val DEMO_LINKS = listOf(
+    DemoLink(
+        label = "حملة عروض وهمية (khtiom)",
+        url = "http://khtiomlimited.net/YXIvU3hic0dlay80dDhKN2w4azB6NGg3bA",
+        dangerous = true,
+    ),
+    DemoLink(
+        label = "انتحال PayPal",
+        url = "http://secure-paypal-verify.tk/login?account=suspend",
+        dangerous = true,
+    ),
+    DemoLink(
+        label = "موقع آمن (Google)",
+        url = "https://www.google.com/search?q=linkguard",
+        dangerous = false,
+    ),
+)
+
 @Composable
 fun HomeScreen(
     state: ScanUiState,
-    recent: List<ScanReport>,
-    networkAllowed: Boolean,
+    settings: AppSettings,
+    history: List<ScanReport>,
+    contentPadding: PaddingValues,
     onInputChange: (String) -> Unit,
-    onScan: () -> Unit,
-    onPaste: () -> Unit,
-    onClear: () -> Unit,
+    onScan: (String) -> Unit,
+    onPaste: (String) -> Unit,
     onOpenReport: (ScanReport) -> Unit,
-    onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val palette = LocalLinkGuardPalette.current
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item {
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
-                Text(
-                    text = "فحص الرابط",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = palette.ink,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = "أدخل الرابط أو الصقه لبدء الفحص الأمني بست طبقات",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.inkSecondary,
-                )
-            }
-        }
+    val colors = LG.colors
+    val focus = LocalFocusManager.current
+    val clipboard = LocalClipboardManager.current
+    val scroll = rememberScrollState()
 
-        item {
-            UrlInputCard(
-                state = state,
-                networkAllowed = networkAllowed,
-                onInputChange = onInputChange,
-                onScan = onScan,
-                onPaste = onPaste,
-                onClear = onClear,
-            )
-        }
+    val totalScans = history.size
+    val dangerousCount = history.count { it.riskLevel.isDangerous }
+    val safeCount = history.count { it.riskLevel == RiskLevel.SAFE }
 
-        item { ScanningPanel(state = state) }
-
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                ProtectionCard(
-                    state = state,
-                    modifier = Modifier.weight(1f),
-                )
-                LayersCard(state = state, modifier = Modifier.weight(1f))
-            }
-        }
-
-        item {
-            SectionTitle(
-                title = "آخر عمليات الفحص",
-                subtitle = "محفوظة محليًا على جهازك فقط",
-                trailing = {
-                    if (recent.isNotEmpty()) {
-                        Text(
-                            text = "عرض الكل",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = palette.goldText,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(onClick = onOpenHistory)
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
-                    }
-                },
-            )
-        }
-
-        if (recent.isEmpty()) {
-            item { EmptyRecentCard() }
-        } else {
-            items(recent.take(3), key = { it.id }) { report ->
-                RecentScanRow(report = report, onClick = { onOpenReport(report) })
-            }
-        }
-
-        item {
-            Text(
-                text = "الفحص الأساسي يعمل على جهازك دون إرسال رابطك إلى أي خادم. الفحص الشبكي (إعادة التوجيه والشهادة) يفتح اتصالًا بالموقع نفسه فقط.",
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.inkTertiary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun UrlInputCard(
-    state: ScanUiState,
-    networkAllowed: Boolean,
-    onInputChange: (String) -> Unit,
-    onScan: () -> Unit,
-    onPaste: () -> Unit,
-    onClear: () -> Unit,
-) {
-    val palette = LocalLinkGuardPalette.current
-    GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        glow = GoldPrimary,
-        glowAlpha = 0.16f,
-        padding = PaddingValues(18.dp),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(GoldPrimary.copy(alpha = 0.15f))
-                        .border(1.dp, GoldPrimary.copy(alpha = 0.34f), RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = LgIcons.Link,
-                        contentDescription = null,
-                        tint = palette.goldIcon,
-                        modifier = Modifier.size(15.dp),
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = "أدخل الرابط للفحص",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = palette.ink,
-                )
-                Spacer(Modifier.weight(1f))
-                GlassPill(color = if (networkAllowed) GoldPrimary else palette.inkTertiary) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(5.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (networkAllowed) palette.goldText else palette.inkTertiary),
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            text = if (networkAllowed) "فحص كامل" else "على الجهاز",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (networkAllowed) palette.goldText else palette.inkSecondary,
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            UrlField(
-                value = state.input,
-                enabled = !state.isScanning,
-                isError = state.error != null,
-                onValueChange = onInputChange,
-                onScan = onScan,
-                onClear = onClear,
-            )
-
-            AnimatedVisibility(visible = state.error != null) {
-                Text(
-                    text = when (state.error) {
-                        "paste_empty" -> "الحافظة فارغة أو لا تحتوي رابطًا صالحًا"
-                        "invalid_url" -> "الرجاء إدخال رابط صالح للفحص"
-                        else -> state.error.orEmpty()
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = CriticalRed,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GlassActionButton(
-                    text = "لصق من الحافظة",
-                    icon = LgIcons.Clipboard,
-                    modifier = Modifier.weight(1f),
-                    onClick = onPaste,
-                )
-                GlassActionButton(
-                    text = "مسح",
-                    icon = LgIcons.Close,
-                    accent = palette.inkSecondary,
-                    modifier = Modifier.weight(0.52f),
-                    enabled = state.input.isNotEmpty() && !state.isScanning,
-                    onClick = onClear,
-                )
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            NeonScanButton(
-                text = if (state.isScanning) "جارٍ الفحص…" else "فحص الآن",
-                loading = state.isScanning,
-                enabled = state.input.isNotBlank(),
-                onClick = onScan,
-            )
-
-            Spacer(Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = LgIcons.Lock,
-                    contentDescription = null,
-                    tint = palette.inkTertiary,
-                    modifier = Modifier.size(12.dp),
-                )
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    text = "لن يُرسل الرابط خارج جهازك دون موافقتك",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.inkTertiary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun UrlField(
-    value: String,
-    enabled: Boolean,
-    isError: Boolean,
-    onValueChange: (String) -> Unit,
-    onScan: () -> Unit,
-    onClear: () -> Unit,
-) {
-    val palette = LocalLinkGuardPalette.current
-    val shape = RoundedCornerShape(16.dp)
-    val borderColor = when {
-        isError -> CriticalRed.copy(alpha = 0.72f)
-        value.isNotEmpty() -> GoldPrimary.copy(alpha = 0.75f)
-        else -> palette.inputBorder
-    }
-    Row(
+    Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 54.dp)
-            .clip(shape)
-            .background(palette.inputBg)
-            .border(1.dp, borderColor, shape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .fillMaxSize()
+            .verticalScroll(scroll)
+            .padding(contentPadding)
+            .padding(horizontal = 18.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            imageVector = LgIcons.Search,
-            contentDescription = null,
-            tint = if (value.isEmpty()) palette.inkTertiary else palette.goldIcon,
-            modifier = Modifier.size(16.dp),
+        // Section 1 — URL input card (matches GitBuild `.sec-title` + `.glass .field` + `.btn-gold`)
+        GitBuildSectionHeader(
+            title = "فحص رابط جديد",
+            note = if (settings.allowOnlineReputation) {
+                "محلي + فحص السمعة"
+            } else {
+                "فحص محلي على الجهاز"
+            },
         )
-        Spacer(Modifier.width(10.dp))
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) {
-                Text(
-                    text = "https://example.com",
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = FontFamily.Monospace,
-                        textDirection = TextDirection.Ltr,
-                    ),
-                    color = palette.inkTertiary,
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                enabled = enabled,
-                singleLine = true,
-                textStyle = TextStyle(
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 14.sp,
-                    color = palette.ink,
-                    textDirection = TextDirection.Ltr,
-                ),
-                cursorBrush = SolidColor(GoldPrimary),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Go,
-                    autoCorrect = false,
-                ),
-                keyboardActions = KeyboardActions(onGo = { onScan() }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (value.isNotEmpty() && enabled) {
-            Spacer(Modifier.width(6.dp))
-            Icon(
-                imageVector = LgIcons.Close,
-                contentDescription = "مسح الحقل",
-                tint = palette.goldIcon,
-                modifier = Modifier
-                    .size(17.dp)
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onClear),
-            )
-        }
-    }
-}
 
-/** Live six-layer progress while the engine runs. */
-@Composable
-private fun ScanningPanel(state: ScanUiState) {
-    val palette = LocalLinkGuardPalette.current
-    AnimatedVisibility(
-        visible = state.isScanning || state.completedLayers.isNotEmpty(),
-        enter = fadeIn(),
-        exit = fadeOut(),
-    ) {
-        GlassCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = if (state.isScanning) "جارٍ تنفيذ الطبقات الست" else "اكتملت الطبقات الست",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = palette.ink,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    if (state.isScanning) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(15.dp),
-                            color = palette.goldIcon,
-                            strokeWidth = 2.dp,
+        GlassCard(
+            shape = RoundedCornerShape(24.dp),
+            padding = PaddingValues(16.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // `.field` input container in `IBM Plex Mono` LTR
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.softBg)
+                            .border(1.dp, colors.softBorder, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = LgIcons.Link,
+                            contentDescription = null,
+                            tint = colors.goldText,
+                            modifier = Modifier.size(19.dp),
                         )
-                    } else {
-                        GlassPill(color = GoldPrimary) {
-                            Text(
-                                text = "${state.completedLayers.size}/6",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.goldText,
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (state.input.isEmpty()) {
+                                Text(
+                                    text = "https://example.com/path",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = LinkGuardMono,
+                                        fontSize = 14.sp,
+                                        textDirection = TextDirection.Ltr,
+                                    ),
+                                    color = colors.inkMuted,
+                                )
+                            }
+                            BasicTextField(
+                                value = state.input,
+                                onValueChange = onInputChange,
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    color = colors.ink,
+                                    fontFamily = LinkGuardMono,
+                                    fontSize = 14.5.sp,
+                                    textDirection = TextDirection.Ltr,
+                                ),
+                                cursorBrush = SolidColor(Palette.Gold),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Uri,
+                                    imeAction = ImeAction.Search,
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onSearch = {
+                                        focus.clearFocus()
+                                        onScan(state.input)
+                                    },
+                                ),
+                                modifier = Modifier.fillMaxWidth().testTag("scan-url"),
                             )
+                        }
+                        if (state.input.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(colors.softBg)
+                                    .border(1.dp, colors.softBorder, RoundedCornerShape(9.dp))
+                                    .clickable { onInputChange("") },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = LgIcons.Close,
+                                    contentDescription = "مسح",
+                                    tint = colors.inkSubtle,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
                         }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                LayerId.entries.forEachIndexed { index, layer ->
-                    if (index > 0) Spacer(Modifier.height(4.dp))
-                    LayerRow(
-                        layer = layer,
-                        result = state.completedLayers.firstOrNull { it.layer == layer },
-                        isActive = state.activeLayer == layer,
+
+                AnimatedVisibility(visible = state.error != null) {
+                    Text(
+                        text = state.error.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = Palette.DangerBright,
+                    )
+                }
+
+                NeonButton(
+                    text = if (state.isScanning) "جارٍ فحص الرابط…" else "افحص الرابط الآن",
+                    enabled = !state.isScanning,
+                    onClick = {
+                        focus.clearFocus()
+                        onScan(state.input)
+                    },
+                    leading = {
+                        Icon(
+                            imageVector = LgIcons.Radar,
+                            contentDescription = null,
+                            tint = Palette.GoldInk,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    GhostButton(
+                        text = "لصق وفحص سريع",
+                        goldenTint = true,
+                        onClick = {
+                            val clip = clipboard.getText()?.text.orEmpty()
+                            if (clip.isNotBlank()) {
+                                focus.clearFocus()
+                                onPaste(clip)
+                            }
+                        },
+                        leading = {
+                            Icon(
+                                imageVector = LgIcons.Clipboard,
+                                contentDescription = null,
+                                tint = colors.goldText,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    GhostButton(
+                        text = "درع المتصفح",
+                        onClick = onOpenSettings,
+                        leading = {
+                            Icon(
+                                imageVector = LgIcons.Shield,
+                                contentDescription = null,
+                                tint = colors.inkSubtle,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
                     )
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun LayerRow(
-    layer: LayerId,
-    result: com.f0uri.linkguard.engine.model.LayerResult?,
-    isActive: Boolean,
-) {
-    val palette = LocalLinkGuardPalette.current
-    val statusColor = when {
-        result != null -> result.status.color()
-        isActive -> GoldLight
-        else -> palette.inkTertiary.copy(alpha = 0.65f)
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(statusColor.copy(alpha = 0.13f))
-                .border(1.dp, statusColor.copy(alpha = 0.28f), RoundedCornerShape(9.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isActive) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(13.dp),
-                    color = GoldLight,
-                    strokeWidth = 1.8.dp,
-                )
-            } else {
-                Icon(
-                    imageVector = if (result?.status == LayerStatus.PASSED) LgIcons.Check else LgIcons.forLayer(layer),
-                    contentDescription = null,
-                    tint = statusColor,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        }
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = layerTitle(layer),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (result != null || isActive) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (result != null || isActive) palette.ink else palette.inkSecondary.copy(alpha = 0.8f),
-            )
-            if (result != null) {
-                Text(
-                    text = result.summary,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = statusColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Text(
-            text = when {
-                result == null && !isActive -> "—"
-                isActive -> "…"
-                else -> when (result?.status) {
-                    LayerStatus.PASSED -> "سليم"
-                    LayerStatus.WARNING -> "تحذير"
-                    LayerStatus.FAILED -> "فشل"
-                    LayerStatus.SKIPPED -> "متخطّى"
-                    null -> "—"
+        // Live scanning card (GitBuild `.ringwrap` + `.steps`)
+        AnimatedVisibility(visible = state.isScanning) {
+            GlassCard(
+                shape = RoundedCornerShape(24.dp),
+                accentBorder = Palette.Gold,
+                padding = PaddingValues(18.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ScanningRadar(
+                        activeLayer = state.activeLayer,
+                        completedCount = state.completedLayers.size,
+                        totalCount = LayerId.entries.size,
+                    )
+                    HorizontalDivider(thickness = 1.dp, color = colors.line)
+                    LayerProgressList(
+                        completed = state.completedLayers,
+                        activeLayer = state.activeLayer,
+                    )
                 }
-            },
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = statusColor,
+            }
+        }
+
+        // GitBuild `.meta3` 3-tile glass-soft summary row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            MetricTile(
+                value = "$totalScans",
+                label = "إجمالي الفحوص",
+                modifier = Modifier.weight(1f),
+            )
+            MetricTile(
+                value = "$safeCount",
+                label = "روابط سليمة",
+                valueColor = if (colors.isDark) Palette.Safe else Palette.SafeDeep,
+                modifier = Modifier.weight(1f),
+            )
+            MetricTile(
+                value = "$dangerousCount",
+                label = "تهديدات مرصودة",
+                valueColor = if (dangerousCount > 0) Palette.DangerBright else colors.goldText,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        // Section 2 — Quick test links (`.sec-title` + `.glass` rows)
+        GitBuildSectionHeader(
+            title = "جرّب الفحص العملي",
+            note = "أمثلة حقيقية لاختبار الطبقات الست",
         )
-    }
-}
-
-@Composable
-private fun ProtectionCard(state: ScanUiState, modifier: Modifier = Modifier) {
-    val palette = LocalLinkGuardPalette.current
-    val protection = protectionLevel(state)
-    GlassCard(modifier = modifier, padding = PaddingValues(14.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "مستوى الحماية",
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.inkSecondary,
-            )
-            Spacer(Modifier.height(10.dp))
-            ProtectionGauge(
-                protection = protection,
-                scanned = state.scannedCount,
-                dangerous = state.dangerousCount,
-                diameter = 86.dp,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = when {
-                    state.scannedCount == 0 -> "افحص رابطًا للبدء"
-                    protection >= 0.75f -> "حماية جيدة"
-                    protection >= 0.45f -> "انتبه للروابط"
-                    else -> "خطر مرتفع"
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = when {
-                    state.scannedCount == 0 -> palette.goldText
-                    protection >= 0.75f -> SafeGreen
-                    protection >= 0.45f -> GoldLight
-                    else -> CriticalRed
-                },
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-@Composable
-private fun LayersCard(state: ScanUiState, modifier: Modifier = Modifier) {
-    val palette = LocalLinkGuardPalette.current
-    GlassCard(modifier = modifier, padding = PaddingValues(14.dp)) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        GlassCard(
+            shape = RoundedCornerShape(22.dp),
+            padding = PaddingValues(vertical = 2.dp),
         ) {
-            Text(
-                text = "محرك الفحص",
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.inkSecondary,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "6",
-                fontFamily = LinkGuardSans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 32.sp,
-                color = palette.goldText,
-            )
-            Text(
-                text = "طبقات فحص متتابعة",
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.ink,
-            )
-            Spacer(Modifier.height(10.dp))
-            HairlineDivider(modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = LgIcons.ShieldCheck,
-                    contentDescription = null,
-                    tint = palette.goldIcon,
-                    modifier = Modifier.size(13.dp),
-                )
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    text = "${state.dangerousCount} خطر محجوب",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.inkSecondary,
-                )
+            Column {
+                DEMO_LINKS.forEachIndexed { index, item ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                focus.clearFocus()
+                                onInputChange(item.url)
+                                onScan(item.url)
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        GitBuildRowIcon(
+                            icon = if (item.dangerous) LgIcons.Radar else LgIcons.Check,
+                            golden = !item.dangerous,
+                            tintOverride = if (item.dangerous) Palette.DangerBright else null,
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontSize = 14f.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = colors.ink,
+                            )
+                            Text(
+                                text = item.url,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = LinkGuardMono,
+                                    fontSize = 11.5.sp,
+                                    textDirection = TextDirection.Ltr,
+                                ),
+                                color = colors.inkSubtle,
+                            )
+                        }
+                        GitBuildStatusBadge(
+                            label = if (item.dangerous) "اختبار خطر" else "اختبار آمن",
+                            tone = if (item.dangerous) GitBuildBadgeTone.DANGER else GitBuildBadgeTone.SAFE,
+                        )
+                    }
+                    if (index < DEMO_LINKS.lastIndex) {
+                        HorizontalDivider(thickness = 1.dp, color = colors.line)
+                    }
+                }
             }
         }
-    }
-}
 
-@Composable
-private fun EmptyRecentCard() {
-    val palette = LocalLinkGuardPalette.current
-    GlassCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(24.dp)) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        // Section 3 — 6-Layer Security Engine overview (`.glass` grouped rows with golden icons & status badges)
+        GitBuildSectionHeader(
+            title = "طبقات الحماية الست",
+            note = "تحليل متسلسل لكل رابط",
+        )
+        GlassCard(
+            shape = RoundedCornerShape(22.dp),
+            padding = PaddingValues(vertical = 2.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(GoldPrimary.copy(alpha = 0.13f))
-                    .border(1.dp, GoldPrimary.copy(alpha = 0.36f), RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = LgIcons.Radar,
-                    contentDescription = null,
-                    tint = palette.goldIcon,
-                    modifier = Modifier.size(22.dp),
-                )
+            Column {
+                LayerId.entries.forEachIndexed { idx, layer ->
+                    val networkDependent = layer == LayerId.REDIRECT_CHECK || layer == LayerId.SSL_CHECK
+                    val isReputation = layer == LayerId.REPUTATION_CHECK
+                    val active = when {
+                        networkDependent -> settings.allowNetwork
+                        isReputation -> true
+                        else -> true
+                    }
+                    val badgeLabel = when {
+                        isReputation && settings.allowOnlineReputation -> "محلي + سحابي"
+                        isReputation -> "محلي"
+                        networkDependent && !settings.allowNetwork -> "محلي فقط"
+                        else -> "مفعّل"
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        GitBuildRowIcon(
+                            icon = LgIcons.forLayer(layer),
+                            golden = active,
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = layer.arabicTitle,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = colors.ink,
+                            )
+                            Text(
+                                text = layer.arabicSubtitle,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                color = colors.inkSubtle,
+                            )
+                        }
+                        GitBuildStatusBadge(
+                            label = badgeLabel,
+                            tone = if (active) GitBuildBadgeTone.GOLD else GitBuildBadgeTone.NEUTRAL,
+                        )
+                    }
+                    if (idx < LayerId.entries.lastIndex) {
+                        HorizontalDivider(thickness = 1.dp, color = colors.line)
+                    }
+                }
             }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = "لا توجد عمليات فحص بعد",
-                style = MaterialTheme.typography.titleMedium,
-                color = palette.ink,
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = "ستظهر هنا كل عملية فحص تُجريها مع نتيجتها.",
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.inkSecondary,
-                textAlign = TextAlign.Center,
-            )
         }
+
+        // Latest scan card if available
+        if (history.isNotEmpty()) {
+            val latest = history.first()
+            GitBuildSectionHeader(
+                title = "آخر فحص محفوظ",
+                note = "اضغط لعرض التقرير الكامل",
+            )
+            LatestScanCard(report = latest, onClick = { onOpenReport(latest) })
+        }
+
+        Spacer(Modifier.height(8.dp))
     }
 }
 
 @Composable
-private fun RecentScanRow(report: ScanReport, onClick: () -> Unit) {
-    val palette = LocalLinkGuardPalette.current
-    GlassCard(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        padding = PaddingValues(14.dp),
+private fun MetricTile(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    valueColor: androidx.compose.ui.graphics.Color? = null,
+) {
+    val colors = LG.colors
+    GlassSoftCard(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        padding = PaddingValues(vertical = 13.dp, horizontal = 8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = LinkGuardMono,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = valueColor ?: colors.ink,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+                color = colors.inkSubtle,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LatestScanCard(
+    report: ScanReport,
+    onClick: () -> Unit,
+) {
+    val colors = LG.colors
+    val tone = when {
+        report.riskLevel == RiskLevel.SAFE -> GitBuildBadgeTone.SAFE
+        report.riskLevel.isDangerous -> GitBuildBadgeTone.DANGER
+        else -> GitBuildBadgeTone.GOLD
+    }
+    GlassCard(
+        shape = RoundedCornerShape(22.dp),
+        padding = PaddingValues(16.dp),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(report.riskLevel.color().copy(alpha = 0.14f))
-                    .border(1.dp, report.riskLevel.color().copy(alpha = 0.32f), RoundedCornerShape(13.dp)),
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        if (report.riskLevel.isDangerous) {
+                            Brush.linearGradient(listOf(Palette.DangerBright.copy(alpha = 0.22f), Palette.Danger.copy(alpha = 0.12f)))
+                        } else {
+                            Brush.linearGradient(listOf(Palette.GoldLight.copy(alpha = 0.24f), Palette.Gold.copy(alpha = 0.10f)))
+                        },
+                    )
+                    .border(
+                        1.dp,
+                        if (report.riskLevel.isDangerous) Palette.Danger.copy(alpha = 0.40f) else Palette.Gold.copy(alpha = 0.36f),
+                        RoundedCornerShape(14.dp),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = if (report.riskLevel.isDangerous) LgIcons.Warning else LgIcons.ShieldCheck,
-                    contentDescription = null,
-                    tint = report.riskLevel.color(),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = report.domainInfo.displayDomain.ifBlank { report.url },
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 13.5.sp,
-                        textDirection = TextDirection.Ltr,
-                    ),
-                    color = palette.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = report.riskLabel() + " · " + ReportFormatter.formatDate(report.scannedAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.inkSecondary,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            GlassPill(color = report.riskLevel.color()) {
                 Text(
                     text = "${report.riskScore}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = report.riskLevel.color(),
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = LinkGuardMono,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                    ),
+                    color = if (report.riskLevel.isDangerous) Palette.DangerBright else colors.goldText,
                 )
             }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = report.domainInfo.displayDomain.ifBlank { report.url },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = LinkGuardMono,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        textDirection = TextDirection.Ltr,
+                    ),
+                    color = colors.ink,
+                )
+                Text(
+                    text = report.reasons.firstOrNull() ?: report.recommendation,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                    color = colors.inkSubtle,
+                )
+            }
+            GitBuildStatusBadge(
+                label = report.riskLevel.riskLabelText,
+                tone = tone,
+            )
         }
     }
-}
-
-private fun layerTitle(layer: LayerId): String = when (layer) {
-    LayerId.URL_ANALYSIS -> "تحليل الرابط"
-    LayerId.DOMAIN_CHECK -> "فحص النطاق"
-    LayerId.PHISHING_DETECTION -> "كشف التصيّد"
-    LayerId.REDIRECT_CHECK -> "فحص إعادة التوجيه"
-    LayerId.SSL_CHECK -> "فحص SSL"
-    LayerId.REPUTATION_CHECK -> "فحص السمعة"
-}
-
-/** 0..1 protection score derived from history, never from a single scan. */
-private fun protectionLevel(state: ScanUiState): Float {
-    if (state.scannedCount == 0) return 0.55f
-    val dangerousRatio = state.dangerousCount.toFloat() / state.scannedCount
-    val base = 1f - dangerousRatio * 0.8f
-    return base.coerceIn(0.1f, 1f)
 }

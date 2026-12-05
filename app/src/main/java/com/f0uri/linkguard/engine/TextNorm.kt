@@ -57,4 +57,37 @@ object TextNorm {
         if (input.isEmpty()) return 0.0
         return input.count { it.isDigit() }.toDouble() / input.length
     }
+
+    /**
+     * Attempts to decode a URL-safe or standard Base64 path token when the decoded bytes
+     * are strictly printable ASCII and look like an obfuscated route (contains `/`, `?`, `=`, `:`)
+     * so normal words and UUIDs never trigger false positives.
+     */
+    fun decodeBase64Route(segment: String): String? {
+        val clean = segment.trim().trimEnd('=')
+        if (clean.length < 16 || clean.length > 512) return null
+        if (!clean.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '-' || it == '_' || it == '+' || it == '/' }) {
+            return null
+        }
+        // Require mixed case or digits typical of Base64 payloads, not plain lowercase words.
+        val hasUpper = clean.any { it in 'A'..'Z' }
+        val hasLower = clean.any { it in 'a'..'z' }
+        if (!hasUpper || !hasLower) return null
+
+        val standard = clean.replace('-', '+').replace('_', '/')
+        val padLen = (4 - (standard.length % 4)) % 4
+        val padded = standard + "=".repeat(padLen)
+        val bytes = try {
+            java.util.Base64.getDecoder().decode(padded)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+        if (bytes.isEmpty()) return null
+        // Every byte must be printable ASCII (0x20..0x7E)
+        if (!bytes.all { it in 0x20..0x7E }) return null
+        val text = String(bytes, Charsets.US_ASCII)
+        // Must resemble a hidden route, redirect target, or locale-routed campaign path
+        val hasRouteShape = text.contains('/') || text.contains("http") || text.contains('=') || text.contains('?')
+        return if (hasRouteShape && text.length >= 8) text else null
+    }
 }

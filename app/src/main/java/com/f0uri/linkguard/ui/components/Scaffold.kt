@@ -1,8 +1,9 @@
 package com.f0uri.linkguard.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,276 +12,217 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.f0uri.linkguard.ui.theme.GoldActionBrush
-import com.f0uri.linkguard.ui.theme.GoldActionPressedBrush
-import com.f0uri.linkguard.ui.theme.GoldInk
-import com.f0uri.linkguard.ui.theme.GoldLight
-import com.f0uri.linkguard.ui.theme.GoldPrimary
-import com.f0uri.linkguard.ui.theme.LinkGuardSans
-import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
+import com.f0uri.linkguard.ui.theme.LG
+import com.f0uri.linkguard.ui.theme.Palette
 
-/**
- * Obsidian (#0D1117) or warm ivory backdrop with subtle radial gold ambient blooms
- * and micro-dot grid, matching QRMaster's .screen-bg. Zero blue.
- */
-@Composable
-fun MidnightBackdrop(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val palette = LocalLinkGuardPalette.current
-    Box(modifier = modifier.fillMaxSize().background(palette.bgMain)) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val topGlowAlpha = if (palette.isDark) 0.17f else 0.34f
-            val sideGlowAlpha = if (palette.isDark) 0.11f else 0.24f
-            val bottomGlowAlpha = if (palette.isDark) 0.09f else 0.18f
-
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(GoldLight.copy(alpha = topGlowAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.92f, 0f),
-                    radius = size.width * 0.85f,
-                ),
-                size = Size(size.width, size.height * 0.55f),
-            )
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(GoldPrimary.copy(alpha = sideGlowAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.05f, size.height * 0.32f),
-                    radius = size.width * 0.78f,
-                ),
-                size = size,
-            )
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(GoldPrimary.copy(alpha = bottomGlowAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.80f, size.height * 0.96f),
-                    radius = size.width * 0.70f,
-                ),
-                size = size,
-            )
-        }
-        content()
-    }
-}
-
-/** Rounded-square golden glass icon button matching QRMaster's .iconbtn. */
-@Composable
-fun IconPill(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    tint: Color? = null,
-    size: Int = 42,
-) {
-    val palette = LocalLinkGuardPalette.current
-    val resolvedTint = tint ?: palette.goldIcon
-    val shape = RoundedCornerShape(14.dp)
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(120), label = "iconBtnScale")
-
-    Box(
-        modifier = modifier
-            .size(size.dp)
-            .scale(scale)
-            .clip(shape)
-            .background(
-                if (pressed) GoldActionPressedBrush
-                else Brush.linearGradient(listOf(palette.secBtnTop, palette.secBtnBottom)),
-            )
-            .border(1.dp, palette.secBtnBorder, shape)
-            .clickable(
-                interactionSource = interaction,
-                indication = ripple(color = GoldLight),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding((size * 0.25f).dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (pressed) GoldInk else resolvedTint,
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
-}
-
-/** Top header for secondary screens (report, history, settings). */
-@Composable
-fun ScreenHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    onBack: (() -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    val palette = LocalLinkGuardPalette.current
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) {
-            IconPill(icon = LgIcons.ArrowBack, contentDescription = "رجوع", onClick = onBack)
-            Spacer(Modifier.width(12.dp))
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = palette.ink,
-            )
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.inkSecondary,
-                )
-            }
-        }
-        trailing?.invoke()
-    }
-}
-
-data class GoldenTabItem(
+data class NavTab(
     val id: String,
     val label: String,
     val icon: ImageVector,
-    val badgeDot: Boolean = false,
+    val hasBadge: Boolean = false,
 )
 
 /**
- * Floating pill-shaped golden bottom tab bar matching QRMaster (.tabbar):
- * rounded 999dp capsule, frosted dark-gold glass container, and a solid #E9BE5A -> #C9962E
- * pill highlight on the active tab.
+ * Exact GitBuild floating bottom pill bar (`.tabbar`) + persistent top bar:
+ * - Floating pill bar at the bottom (`16dp` side margins, `14dp` bottom inset, `26dp` radius,
+ *   `8dp` inner padding, frosted glass `barBrush` + `1dp barBorder`).
+ * - Active tab (`button.sel`): `160deg` `#E9BE5A -> #C9962E 65% -> #B4831F` gold pill (`19dp` radius),
+ *   lifted upward (`-4dp`), `#2E2103` dark brown bold label & icon, warm golden drop shadow.
+ * - Inactive tabs: `#8F8676` muted warm stone.
  */
 @Composable
-fun GoldenFloatingTabBar(
-    items: List<GoldenTabItem>,
+fun FloatingShell(
+    tabs: List<NavTab>,
+    selectedId: String,
+    onSelect: (String) -> Unit,
+    topBar: (@Composable () -> Unit)? = null,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    LinkGuardBackdrop {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (topBar != null) {
+                    Box(modifier = Modifier.padding(horizontal = 18.dp)) {
+                        topBar()
+                    }
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    content(PaddingValues(bottom = 112.dp))
+                }
+            }
+
+            GitBuildFloatingTabBar(
+                tabs = tabs,
+                selectedId = selectedId,
+                onSelect = onSelect,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GitBuildFloatingTabBar(
+    tabs: List<NavTab>,
     selectedId: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = LocalLinkGuardPalette.current
-    val outerShape = RoundedCornerShape(999.dp)
+    val colors = LG.colors
+    val barShape = RoundedCornerShape(26.dp)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
                 elevation = 24.dp,
-                shape = outerShape,
-                ambientColor = Color.Black.copy(alpha = 0.78f),
-                spotColor = GoldPrimary.copy(alpha = 0.35f),
+                shape = barShape,
+                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.70f else 0.24f),
+                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.70f else 0.24f),
             )
-            .clip(outerShape)
-            .background(Brush.linearGradient(listOf(palette.barTop, palette.barBottom)))
-            .border(1.dp, palette.barBorder, outerShape)
-            .padding(6.dp),
+            .clip(barShape)
+            .background(colors.barBrush)
+            .border(1.dp, colors.barBorder, barShape)
+            .drawBehind {
+                drawLine(
+                    color = Color.White.copy(alpha = if (colors.isDark) 0.16f else 0.90f),
+                    start = Offset(26.dp.toPx(), 0.5.dp.toPx()),
+                    end = Offset((size.width - 26.dp.toPx()).coerceAtLeast(26.dp.toPx()), 0.5.dp.toPx()),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            }
+            .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        items.forEach { item ->
-            val selected = item.id == selectedId
+        tabs.forEach { tab ->
+            val selected = tab.id == selectedId
             val interaction = remember { MutableInteractionSource() }
             val pressed by interaction.collectIsPressedAsState()
-            val scale by animateFloatAsState(if (pressed) 0.95f else 1f, tween(140), label = "tabScale")
-            val itemShape = RoundedCornerShape(999.dp)
+            val scale by animateFloatAsState(if (pressed) 0.93f else 1f, label = "tab-scale")
+            val liftY by animateDpAsState(
+                targetValue = if (selected) (-4).dp else 0.dp,
+                animationSpec = tween(260),
+                label = "tab-lift",
+            )
+            val tint by animateColorAsState(
+                targetValue = if (selected) Palette.GoldInk else colors.tabInactive,
+                animationSpec = tween(220),
+                label = "tab-tint",
+            )
+            val tabShape = RoundedCornerShape(19.dp)
 
-            Box(
+            val selectedMod = if (selected) {
+                Modifier
+                    .shadow(
+                        elevation = 12.dp,
+                        shape = tabShape,
+                        ambientColor = Palette.Gold.copy(alpha = 0.65f),
+                        spotColor = Palette.Gold.copy(alpha = 0.75f),
+                    )
+                    .clip(tabShape)
+                    .background(
+                        Brush.linearGradient(
+                            colorStops = arrayOf(
+                                0.0f to Palette.GoldLight,
+                                0.65f to Palette.Gold,
+                                1.0f to Palette.GoldDeep,
+                            ),
+                            start = Offset.Zero,
+                            end = Offset(120f, 320f),
+                        ),
+                    )
+                    .drawBehind {
+                        drawLine(
+                            color = Color.White.copy(alpha = 0.55f),
+                            start = Offset(14.dp.toPx(), 0.5.dp.toPx()),
+                            end = Offset((size.width - 14.dp.toPx()).coerceAtLeast(14.dp.toPx()), 0.5.dp.toPx()),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    }
+            } else {
+                Modifier.clip(tabShape)
+            }
+
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .height(54.dp)
+                    .offset(y = liftY)
                     .scale(scale)
-                    .then(
-                        if (selected) {
-                            Modifier.shadow(
-                                elevation = 10.dp,
-                                shape = itemShape,
-                                ambientColor = GoldPrimary.copy(alpha = 0.65f),
-                                spotColor = GoldPrimary.copy(alpha = 0.75f),
-                            )
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .clip(itemShape)
-                    .background(
-                        when {
-                            selected && pressed -> GoldActionPressedBrush
-                            selected -> GoldActionBrush
-                            pressed -> Brush.verticalGradient(
-                                listOf(GoldPrimary.copy(alpha = 0.22f), GoldPrimary.copy(alpha = 0.22f)),
-                            )
-                            else -> Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
-                        },
-                    )
-                    .then(
-                        if (selected) {
-                            Modifier.border(1.dp, Color(0x88FFF5DA), itemShape)
-                        } else {
-                            Modifier
-                        },
-                    )
+                    .then(selectedMod)
                     .clickable(
                         interactionSource = interaction,
                         indication = null,
-                        role = Role.Tab,
-                        onClick = { onSelect(item.id) },
+                        onClick = { onSelect(tab.id) },
                     )
-                    .padding(vertical = 5.dp, horizontal = 4.dp),
-                contentAlignment = Alignment.Center,
+                    .padding(vertical = 8.dp, horizontal = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
+                Box {
                     Icon(
-                        imageVector = item.icon,
-                        contentDescription = item.label,
-                        tint = if (selected) GoldInk else palette.goldText,
+                        imageVector = tab.icon,
+                        contentDescription = tab.label,
+                        tint = tint,
                         modifier = Modifier.size(20.dp),
                     )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = item.label,
-                        fontFamily = LinkGuardSans,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                        fontSize = 11.5.sp,
-                        color = if (selected) GoldInk else palette.goldText,
-                        maxLines = 1,
-                    )
+                    if (tab.hasBadge && !selected) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 5.dp, y = (-2).dp)
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(colors.goldText),
+                        )
+                    }
                 }
+                Text(
+                    text = tab.label,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.5.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    ),
+                    color = tint,
+                    maxLines = 1,
+                )
             }
         }
     }

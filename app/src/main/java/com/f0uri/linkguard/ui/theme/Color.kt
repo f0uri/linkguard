@@ -2,51 +2,60 @@ package com.f0uri.linkguard.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ---- Gold & Dark Glass Brand (QRMaster-inspired, zero blue) ------------------
-/** Obsidian dark background (#0D1117). */
-val ObsidianDark = Color(0xFF0D1117)
-val ObsidianElevated = Color(0xFF141A21)
-val ObsidianCard = Color(0xFF181E26)
+/**
+ * Exact GitBuild palette (f0uri/GitBuild):
+ * - Dark screen background: #0D1117 -> #090C10
+ * - Light screen background: #F7F5F0 (#FBFAF7 -> #F4F1EA)
+ * - Gold gradient: #E9BE5A -> #C9962E -> #B4831F (160deg)
+ * - Dark brown button ink: #2E2103
+ * - Strictly ZERO blue anywhere.
+ */
+object Palette {
+    // Dark canvas (#0D1117)
+    val Bg0 = Color(0xFF090C10)
+    val Bg1 = Color(0xFF0D1117)
+    val Bg2 = Color(0xFF141B23)
+    val Bg3 = Color(0xFF1C2530)
 
-/** Royal Gold gradient stops (#E9BE5A -> #C9962E). */
-val GoldLight = Color(0xFFE9BE5A)
-val GoldPrimary = Color(0xFFC9962E)
-val GoldDeep = Color(0xFFA6761B)
-val GoldPressed = Color(0xFF9C6F16)
-val GoldInk = Color(0xFF221802)
-val GoldMuted = Color(0xFF3E3012)
+    // Light canvas (#F7F5F0)
+    val LightBg0 = Color(0xFFF4F1EA)
+    val LightBg1 = Color(0xFFF7F5F0)
+    val LightBg2 = Color(0xFFFBFAF7)
+    val LightBg3 = Color(0xFFEDE8DF)
 
-// ---- Warm Light Mode Tokens (optional toggle in Settings) -------------------
-val IvoryLight = Color(0xFFF7F5F0)
-val IvoryElevated = Color(0xFFFCFBF8)
-val IvoryCard = Color(0xFFFFFFFF)
-val LightInk = Color(0xFF241B0B)
-val LightInkSecondary = Color(0xFF78684C)
-val LightInkTertiary = Color(0xFF9E8E71)
-val GoldTextLight = Color(0xFF9E7312)
+    // Gold brand tokens (#E9BE5A -> #C9962E -> #B4831F, ink #2E2103)
+    val GoldLight = Color(0xFFE9BE5A)
+    val Gold = Color(0xFFC9962E)
+    val GoldDeep = Color(0xFFB4831F)
+    val GoldTextLight = Color(0xFF9A7414)
+    val GoldInk = Color(0xFF2E2103)
 
-// ---- Semantic (strictly zero blue) ------------------------------------------
-val SafeGreen = Color(0xFF2ECC71)
-val LowGreen = Color(0xFF7AD98A)
-val MediumAmber = Color(0xFFE9BE5A)
-val HighOrange = Color(0xFFFF8A3D)
-val CriticalRed = Color(0xFFFF4D6D)
+    // Semantic aliases preserved for existing references
+    val Cyan = GoldLight
+    val CyanDeep = Gold
+    val CyanGlow = GoldLight
+    val Violet = Gold
+    val Magenta = GoldDeep
 
-// ---- Dark Mode Warm Text ----------------------------------------------------
-val TextPrimary = Color(0xFFF5EFE2)
-val TextSecondary = Color(0xFFB3A68E)
-val TextTertiary = Color(0xFF837863)
+    // Verdicts — GitBuild semantic tokens
+    val Safe = Color(0xFF4ADE80)
+    val SafeDeep = Color(0xFF128A3E)
+    val Caution = Color(0xFFE9BE5A)
+    val CautionDeep = Color(0xFFC9962E)
+    val Warn = Color(0xFFE38D32)
+    val WarnDeep = Color(0xFFC06C19)
+    val Danger = Color(0xFFCF3F3A)
+    val DangerBright = Color(0xFFF85149)
+    val DangerDeep = Color(0xFFB42318)
+    val Critical = Color(0xFFF85149)
 
-// ---- Glass & Gold Borders ---------------------------------------------------
-val GlassFillTop = Color(0x1EE9BE5A)
-val GlassFillMid = Color(0x0DFFFFFF)
-val GlassFillBottom = Color(0x12C9962E)
-val GlassBorder = Color(0x33E9BE5A)
-val GlassBorderStrong = Color(0x52E9BE5A)
-val BarGlassTop = Color(0xE01A1F27)
-val BarGlassBottom = Color(0xEB0D1117)
-val BarBorder = Color(0x47E9BE5A)
+    // Dark ink
+    val Ink = Color(0xFFEEF2F6)
+    val InkSubtle = Color(0xFF9AA7B4)
+    val InkMuted = Color(0xFF8B97A1)
 
-// ---- Dark glass surfaces (used by cards) ------------------------------------
-val DarkGlass = Color(0xFF131820)
-val DarkGlassAlt = Color(0xFF1A2029)
+    // Light ink
+    val LightInk = Color(0xFF151C24)
+    val LightInkSubtle = Color(0xFF5B6874)
+    val LightInkMuted = Color(0xFF8B97A1)
+}

@@ -94,8 +94,19 @@ object Heuristics {
     val URL_SHORTENERS: Set<String> = setOf(
         "bit.ly", "bitly.com", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd",
         "buff.ly", "adf.ly", "shorte.st", "cutt.ly", "rb.gy", "shorturl.at",
-        "tiny.cc", "lnkd.in", "rebrand.ly", "s.id", "urli.ai", "t.ly", "v.gd",
+        "tiny.cc", "lnkd.in", "rebrand.ly", "s.id", "t.ly", "v.gd",
         "clck.ru", "surl.li", "short.link", "bl.ink", "x.co", "qr.ae",
+    )
+
+    /** Corporate shell suffixes routinely registered in bulk for ad-phishing campaigns. */
+    val SHELL_COMPANY_SUFFIXES: List<String> = listOf(
+        "limited", "ltd", "holdings", "ventures", "global", "consulting",
+        "solutions", "enterprise", "enterprises", "logistics", "group",
+    )
+
+    /** Confirmed ad-phishing & fake-offer campaign domains. */
+    val KNOWN_SCAM_DOMAINS: Set<String> = setOf(
+        "khtiomlimited.net",
     )
 
     /** Free hosts: fine to publish a page, bad to receive credentials. */

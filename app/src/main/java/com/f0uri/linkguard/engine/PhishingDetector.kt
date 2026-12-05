@@ -119,6 +119,33 @@ object PhishingDetector {
             }
         }
 
+        if (trustedHit == null) {
+            val sld = domain.substringBefore('.')
+            val shellSuffix = Heuristics.SHELL_COMPANY_SUFFIXES.firstOrNull { suffix ->
+                sld.length > suffix.length + 2 && sld.endsWith(suffix)
+            }
+            val decodedRoute = parsed.pathSegments.firstNotNullOfOrNull { TextNorm.decodeBase64Route(it) }
+            if (decodedRoute != null && shellSuffix != null) {
+                findings += Finding(
+                    "حملة توظيف أو عروض وهمية مموّهة",
+                    "النطاق ينتهي بلاحقة شركة صورية («$shellSuffix») مع مسار إعلاني مشفّر («${decodedRoute.take(36)}») يُستخدم في إعلانات الوظائف الوهمية لسرقة الحسابات.",
+                    Severity.CRITICAL,
+                )
+                risk += 48
+            } else if (decodedRoute != null) {
+                val routeLower = decodedRoute.lowercase()
+                val localeRouted = Regex("^[a-z]{2}/[a-z0-9_-]{4,}", RegexOption.IGNORE_CASE).containsMatchIn(decodedRoute)
+                if (localeRouted || routeLower.contains("login") || routeLower.contains("offer") || routeLower.contains("auth")) {
+                    findings += Finding(
+                        "توجيه تصيّد مشفّر",
+                        "يفكّ المسار المشفّر إلى «${decodedRoute.take(40)}» لإخفاء صفحة استدراج عن فلاتر الفحص التقليدية.",
+                        Severity.HIGH,
+                    )
+                    risk += 36
+                }
+            }
+        }
+
         if (findings.isEmpty()) {
             findings += Finding(
                 "لا مؤشرات تصيّد ظاهرة",

@@ -3,6 +3,7 @@ package com.f0uri.linkguard.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,16 +11,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -29,118 +32,121 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.f0uri.linkguard.R
-import com.f0uri.linkguard.ui.theme.GoldLight
-import com.f0uri.linkguard.ui.theme.GoldPrimary
-import com.f0uri.linkguard.ui.theme.LinkGuardSans
-import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
+import com.f0uri.linkguard.ui.theme.LG
+import com.f0uri.linkguard.ui.theme.Palette
 
 /**
- * The official LinkGuard artwork, displayed 100% uncropped (ContentScale.Fit) inside a
- * golden-bordered frame matching QRMaster's brand icon presentation.
+ * Uncropped golden icon #3 inside a GitBuild rounded tile (`44dp` / `15dp` radius by default).
  */
 @Composable
-fun LinkGuardMark(
+fun ShieldBrandMark(
+    size: Dp = 44.dp,
     modifier: Modifier = Modifier,
-    size: Dp = 48.dp,
-    glowing: Boolean = true,
 ) {
-    val shape = RoundedCornerShape(size * 0.26f)
+    val corner = (size.value * 0.34f).dp
+    val shape = RoundedCornerShape(corner)
     Box(
         modifier = modifier
             .size(size)
-            .shadow(
-                elevation = if (glowing) 14.dp else 6.dp,
-                shape = shape,
-                ambientColor = GoldPrimary.copy(alpha = 0.45f),
-                spotColor = GoldLight.copy(alpha = 0.55f),
-            )
             .clip(shape)
-            .background(Color.White)
-            .border(
-                width = 1.dp,
-                brush = Brush.linearGradient(
-                    listOf(GoldLight.copy(alpha = 0.85f), GoldPrimary.copy(alpha = 0.55f)),
-                ),
-                shape = shape,
-            ),
+            .background(Brush.linearGradient(listOf(Palette.GoldLight, Palette.Gold)))
+            .border(1.dp, Color.White.copy(alpha = 0.25f), shape),
         contentAlignment = Alignment.Center,
     ) {
         Image(
             painter = painterResource(id = R.drawable.linkguard_logo),
-            contentDescription = "شعار LinkGuard",
+            contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize(),
         )
     }
 }
 
-/** Persistent QRMaster-style top app bar lockup: uncropped icon + gold title + Arabic subtitle. */
+/**
+ * Exact GitBuild `.appbar`:
+ * - Leading `.who` row: 44x44dp golden app icon + bold 15.5sp title (`LinkGuard`) +
+ *   12.5sp golden protection/account status line with a 6dp glowing golden dot.
+ * - Trailing `.iconbtn` (44x44dp, 15dp radius, frosted glass): notification bell with
+ *   optional `#F85149` alert dot.
+ */
 @Composable
-fun BrandHeader(
+fun GitBuildTopBar(
+    statusText: String = "الحماية نشطة · 6 طبقات فحص",
+    hasUnreadAlert: Boolean = false,
+    onBellClick: () -> Unit = {},
     modifier: Modifier = Modifier,
-    trailing: (@Composable () -> Unit)? = null,
 ) {
-    val palette = LocalLinkGuardPalette.current
+    val colors = LG.colors
     Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        LinkGuardMark(size = 48.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
-            Text(
-                text = "LinkGuard",
-                fontFamily = LinkGuardSans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-                color = palette.goldText,
-                letterSpacing = (-0.2).sp,
-            )
-            Text(
-                text = "فاحص الروابط والحماية من التصيّد · Scan. Detect. Stay Safe.",
-                fontFamily = LinkGuardSans,
-                fontWeight = FontWeight.Normal,
-                fontSize = 11.5.sp,
-                color = palette.inkSecondary,
-                maxLines = 1,
-            )
-        }
-        trailing?.invoke()
-    }
-}
-
-/** Section heading with an optional subtitle and a trailing action. */
-@Composable
-fun SectionTitle(
-    title: String,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    val palette = LocalLinkGuardPalette.current
-    Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontFamily = LinkGuardSans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
-                color = palette.ink,
-            )
-            if (subtitle != null) {
-                Spacer(Modifier.height(2.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+        ) {
+            ShieldBrandMark(size = 44.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = subtitle,
-                    fontFamily = LinkGuardSans,
-                    fontSize = 12.sp,
-                    color = palette.inkSecondary,
+                    text = "LinkGuard",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = colors.ink,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(colors.goldText),
+                    )
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        color = colors.goldText,
+                    )
+                }
+            }
+        }
+
+        val btnShape = RoundedCornerShape(15.dp)
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(btnShape)
+                .background(colors.softBg)
+                .border(1.dp, colors.softBorder, btnShape)
+                .clickable(onClick = onBellClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = LgIcons.Bell,
+                contentDescription = "الإشعارات",
+                tint = colors.ink,
+                modifier = Modifier.size(20.dp),
+            )
+            if (hasUnreadAlert) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 10.dp, top = 10.dp)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(Palette.DangerBright)
+                        .border(1.5.dp, colors.bg1, CircleShape),
                 )
             }
         }
-        trailing?.invoke()
     }
 }

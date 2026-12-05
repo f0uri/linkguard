@@ -121,16 +121,43 @@ class PlatformNetworkProbe(
                 connection.instanceFollowRedirects = true
                 connection.requestMethod = "GET"
                 connection.setRequestProperty("User-Agent", USER_AGENT)
-                connection.setRequestProperty("Range", "bytes=0-2048")
+                connection.setRequestProperty("Range", "bytes=0-8192")
                 val code = connection.responseCode
                 val target = connection.url.toString()
+                val contentType = connection.contentType
+                val snippet = if (contentType == null || contentType.contains("html", ignoreCase = true) || contentType.contains("text", ignoreCase = true)) {
+                    runCatching {
+                        val stream = if (code >= 400) connection.errorStream else connection.inputStream
+                        stream?.use { inp ->
+                            val buf = ByteArray(8192)
+                            var total = 0
+                            while (total < buf.size) {
+                                val r = inp.read(buf, total, buf.size - total)
+                                if (r <= 0) break
+                                total += r
+                            }
+                            String(buf, 0, total, Charsets.UTF_8)
+                        }
+                    }.getOrNull()
+                } else {
+                    null
+                }
+                val lowerSnippet = snippet?.lowercase().orEmpty()
+                val hasCredForm = lowerSnippet.contains("type=\"password\"") ||
+                    lowerSnippet.contains("type='password'") ||
+                    lowerSnippet.contains("type=password") ||
+                    (snippet?.contains("كلمة المرور") == true && snippet.contains("البريد الإلكتروني")) ||
+                    lowerSnippet.contains("does not point to an offer")
+
                 HostProbe(
                     reachable = true,
                     statusCode = code,
                     server = connection.getHeaderField("Server"),
-                    contentType = connection.contentType,
+                    contentType = contentType,
                     contentLength = connection.getHeaderFieldLong("Content-Length", -1L).takeIf { it >= 0 },
                     redirectsToLogin = code in 300..399 && target.contains("login", ignoreCase = true),
+                    hasCredentialForm = hasCredForm,
+                    bodySnippet = snippet?.take(512),
                     latencyMs = System.currentTimeMillis() - started,
                 )
             } finally {

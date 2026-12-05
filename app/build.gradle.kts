@@ -11,11 +11,11 @@ plugins {
 val linkGuardVersionCode: Int =
     (findProperty("versionCode") as String?)?.toIntOrNull()
         ?: System.getenv("LINKGUARD_VERSION_CODE")?.toIntOrNull()
-        ?: 1
+        ?: 10001
 val linkGuardVersionName: String =
     (findProperty("versionName") as String?)
         ?: System.getenv("LINKGUARD_VERSION_NAME")
-        ?: "1.0.0"
+        ?: "1.0.1"
 
 // Optional local override for the OTA update feed (local.properties).
 val localProperties = Properties().apply {
@@ -130,7 +130,12 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
 }

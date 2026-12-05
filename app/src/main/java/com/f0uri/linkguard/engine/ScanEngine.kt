@@ -20,7 +20,9 @@ import kotlinx.coroutines.flow.flow
 data class ScanOptions(
     /** Network layers (redirects, TLS, host probe). Off = strict on-device mode. */
     val allowNetwork: Boolean = true,
-    /** Explicit user consent before anything leaves the device for a third party. */
+    /** Privacy-preserving online reputation check (keyless feeds + 4-byte hash prefix; never sends full URL). */
+    val allowOnlineReputation: Boolean = true,
+    /** Explicit user consent before sending the full URL to an external reputation service. */
     val allowExternalReputation: Boolean = false,
     val maxRedirectHops: Int = 5,
 )
@@ -159,8 +161,16 @@ class ScanEngine(
             null
         }
         val source = reputationSource
-        val externalVerdict = if (options.allowExternalReputation && source != null) {
-            runCatching { source.lookup(finalUrl ?: parsed.raw) }.getOrNull()
+        val externalVerdict = if (options.allowOnlineReputation && source != null) {
+            runCatching {
+                val original = source.lookup(parsed.raw, options.allowExternalReputation)
+                if (original?.knownBad == true || finalUrl.isNullOrBlank() || finalUrl == parsed.raw) {
+                    original
+                } else {
+                    val destination = source.lookup(finalUrl, options.allowExternalReputation)
+                    if (destination?.knownBad == true) destination else original ?: destination
+                }
+            }.getOrNull()
         } else {
             null
         }
@@ -285,8 +295,10 @@ object Scoring {
         val weighted = layers.sumOf { (WEIGHTS[it.layer] ?: 0.1) * it.risk } / activeWeight
         val worst = layers.maxByOrNull { it.risk }
         val worstRisk = worst?.risk ?: 0
-        // A single 45+ layer is enough to push the whole verdict up.
+        val highLayers = layers.count { it.risk >= 40 }
+        // A single 45+ layer is enough to push the whole verdict up; multiple severe layers push to CRITICAL.
         val lifted = when {
+            worstRisk >= 75 && highLayers >= 2 -> maxOf(weighted, 86.0)
             worstRisk >= 60 -> maxOf(weighted, 78.0)
             worstRisk >= 40 -> maxOf(weighted, 62.0)
             worstRisk >= 30 -> maxOf(weighted, 48.0)

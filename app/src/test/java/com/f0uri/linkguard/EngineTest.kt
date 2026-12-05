@@ -3,8 +3,10 @@ package com.f0uri.linkguard
 import com.f0uri.linkguard.engine.DomainAnalyzer
 import com.f0uri.linkguard.engine.ParsedUrl
 import com.f0uri.linkguard.engine.PhishingDetector
+import com.f0uri.linkguard.engine.ReputationAnalyzer
 import com.f0uri.linkguard.engine.ScanEngine
 import com.f0uri.linkguard.engine.ScanOptions
+import com.f0uri.linkguard.engine.TextNorm
 import com.f0uri.linkguard.engine.UrlAnalyzer
 import com.f0uri.linkguard.engine.model.LayerId
 import com.f0uri.linkguard.engine.model.RiskLevel
@@ -13,8 +15,13 @@ import com.f0uri.linkguard.engine.model.ScanReport
 import com.f0uri.linkguard.engine.net.CertificateInfo
 import com.f0uri.linkguard.engine.net.HostProbe
 import com.f0uri.linkguard.engine.net.NetworkProbe
+import com.f0uri.linkguard.engine.net.OfflineProbe
+import com.f0uri.linkguard.engine.net.OnlineReputationClient
 import com.f0uri.linkguard.engine.net.RedirectHop
 import com.f0uri.linkguard.engine.net.RedirectTrace
+import com.f0uri.linkguard.engine.net.ReputationHttpResponse
+import com.f0uri.linkguard.engine.net.ReputationHttpTransport
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -205,5 +212,106 @@ class ScoringTest {
         val report = ScanEngine(FakeProbe()).scanBlocking("https://www.google.com/search?q=linkguard")
         assertEquals(6, report.layers.size)
         assertEquals(LayerId.entries.toList(), report.layers.map { it.layer })
+    }
+}
+
+class ReputationAndScamCampaignTest {
+
+    @Test
+    fun `khtiomlimited scam link is rated dangerous both online and offline`() {
+        val scamUrl = "http://khtiomlimited.net/YXIvU3hic0dlay80dDhKN2w4azB6NGg3bA"
+        assertEquals("ar/SxbsGek/4t8J7l8k0z4h7l", TextNorm.decodeBase64Route("YXIvU3hic0dlay80dDhKN2w4azB6NGg3bA"))
+
+        val offlineReport = ScanEngine(OfflineProbe).scanBlocking(
+            scamUrl,
+            ScanOptions(allowNetwork = false, allowOnlineReputation = false, allowExternalReputation = false),
+        )
+        assertTrue("Expected offline verdict to be dangerous, got ${offlineReport.riskLevel} (${offlineReport.riskScore})", offlineReport.riskLevel.isDangerous)
+        assertTrue(offlineReport.riskScore >= 78)
+
+        val httpsReport = ScanEngine(FakeProbe()).scanBlocking("https://khtiomlimited.net/YXIvU3hic0dlay80dDhKN2w4azB6NGg3bA")
+        assertTrue("Expected https verdict to be dangerous, got ${httpsReport.riskLevel}", httpsReport.riskLevel.isDangerous)
+    }
+
+    @Test
+    fun `online reputation feed flags listed domain without sending full url`() = runBlocking {
+        val requestedGetUrls = mutableListOf<String>()
+        val requestedPostUrls = mutableListOf<String>()
+        val fakeTransport = object : ReputationHttpTransport {
+            override fun get(url: String, headers: Map<String, String>): ReputationHttpResponse {
+                requestedGetUrls += url
+                val body = "||malicious-job-offer.net^\n||evil-phish-portal.org^\n".toByteArray(Charsets.UTF_8)
+                return ReputationHttpResponse(200, body)
+            }
+
+            override fun post(url: String, headers: Map<String, String>, body: ByteArray): ReputationHttpResponse {
+                requestedPostUrls += url
+                return ReputationHttpResponse(200, """{"query_status":"no_results"}""".toByteArray())
+            }
+        }
+
+        val client = OnlineReputationClient(httpTransport = fakeTransport)
+        val secretTarget = "https://malicious-job-offer.net/private/token-abc-123"
+        val report = ScanEngine(FakeProbe(), reputationSource = client).scanBlocking(
+            secretTarget,
+            ScanOptions(allowNetwork = true, allowOnlineReputation = true, allowExternalReputation = false),
+        )
+
+        assertTrue(report.riskLevel.isDangerous)
+        assertTrue("Full URL must NEVER be sent without explicit consent", requestedPostUrls.isEmpty())
+        assertTrue(requestedGetUrls.none { it.contains("malicious-job-offer.net") || it.contains("token-abc-123") })
+    }
+
+    @Test
+    fun `safe browsing hash prefix sends only 4 byte prefix and never full url`() = runBlocking {
+        val target = "https://unlisted-phish-example.com/login"
+        val parsed = ParsedUrl.parse(target)
+        val exprHash = OnlineReputationClient.sha256("unlisted-phish-example.com/login")
+
+        val encodedHash = java.util.Base64.getEncoder().encodeToString(exprHash)
+        val response = """{"fullHashes":[{"fullHash":"$encodedHash"}]}""".toByteArray()
+
+        val seenRequests = mutableListOf<String>()
+        val fakeTransport = object : ReputationHttpTransport {
+            override fun get(url: String, headers: Map<String, String>): ReputationHttpResponse {
+                seenRequests += url
+                return if (url.contains("safebrowsing.googleapis.com")) {
+                    ReputationHttpResponse(200, response)
+                } else {
+                    ReputationHttpResponse(200, ByteArray(0))
+                }
+            }
+
+            override fun post(url: String, headers: Map<String, String>, body: ByteArray): ReputationHttpResponse =
+                ReputationHttpResponse(404, ByteArray(0))
+        }
+
+        val client = OnlineReputationClient(
+            safeBrowsingApiKeyProvider = { "USER_TEST_KEY" },
+            httpTransport = fakeTransport,
+        )
+        val verdict = client.lookup(target, allowFullUrl = false)
+        assertNotNull(verdict)
+        assertTrue(verdict!!.knownBad)
+        val gsbCall = seenRequests.first { it.contains("safebrowsing.googleapis.com") }
+        assertFalse("Full host/URL must never appear in Safe Browsing hash-prefix request", gsbCall.contains("unlisted-phish-example"))
+        assertTrue(gsbCall.contains("hashPrefixes="))
+    }
+
+    @Test
+    fun `local engine continues cleanly when online reputation fails or is disabled`() {
+        val failingTransport = object : ReputationHttpTransport {
+            override fun get(url: String, headers: Map<String, String>): ReputationHttpResponse =
+                throw RuntimeException("network unreachable")
+
+            override fun post(url: String, headers: Map<String, String>, body: ByteArray): ReputationHttpResponse =
+                throw RuntimeException("network unreachable")
+        }
+        val client = OnlineReputationClient(httpTransport = failingTransport)
+        val report = ScanEngine(OfflineProbe, reputationSource = client).scanBlocking(
+            "https://secure-paypal-login.tk/verify",
+            ScanOptions(allowNetwork = false, allowOnlineReputation = true, allowExternalReputation = false),
+        )
+        assertTrue(report.riskLevel.isDangerous)
     }
 }

@@ -267,7 +267,7 @@ function renderHome() {
 
     <text x="200" y="417" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-size="10.5" fill="#837863">${escRtl('لن يُرسل الرابط خارج جهازك دون موافقتك')}</text>
 
-    <!-- 2-Column Stats: Protection Gauge (Right) + 6-Layer Engine (Left — ZERO AI) -->
+    <!-- 2-Column Stats: Protection Gauge (Right) + 6-Layer Engine (Left) -->
     ${glassCard(206, 440, 172, 152, 24)}
     <text x="292" y="463" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="500" font-size="12" fill="#B3A68E">${escRtl('مستوى الحماية')}</text>
     <circle cx="292" cy="516" r="32" fill="none" stroke="rgba(233,190,90,0.16)" stroke-width="7" stroke-linecap="round" stroke-dasharray="150.8 201" transform="rotate(135 292 516)"/>

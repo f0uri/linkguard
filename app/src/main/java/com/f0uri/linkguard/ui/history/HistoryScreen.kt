@@ -14,14 +14,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,377 +32,445 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.f0uri.linkguard.data.ReportFormatter
 import com.f0uri.linkguard.engine.model.RiskLevel
 import com.f0uri.linkguard.engine.model.ScanReport
-import com.f0uri.linkguard.ui.components.GlassActionButton
+import com.f0uri.linkguard.ui.components.GhostButton
+import com.f0uri.linkguard.ui.components.GitBuildBadgeTone
+import com.f0uri.linkguard.ui.components.GitBuildRowIcon
+import com.f0uri.linkguard.ui.components.GitBuildSectionHeader
+import com.f0uri.linkguard.ui.components.GitBuildStatusBadge
 import com.f0uri.linkguard.ui.components.GlassCard
-import com.f0uri.linkguard.ui.components.GlassPill
-import com.f0uri.linkguard.ui.components.HairlineDivider
-import com.f0uri.linkguard.ui.components.IconPill
+import com.f0uri.linkguard.ui.components.GlassSoftCard
 import com.f0uri.linkguard.ui.components.LgIcons
-import com.f0uri.linkguard.ui.components.ScreenHeader
-import com.f0uri.linkguard.ui.theme.CriticalRed
-import com.f0uri.linkguard.ui.theme.GoldActionBrush
-import com.f0uri.linkguard.ui.theme.GoldInk
-import com.f0uri.linkguard.ui.theme.GoldLight
-import com.f0uri.linkguard.ui.theme.GoldPrimary
-import com.f0uri.linkguard.ui.theme.LinkGuardSans
-import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
-import com.f0uri.linkguard.ui.theme.color
+import com.f0uri.linkguard.ui.components.arabicTitle
+import com.f0uri.linkguard.ui.components.arabicSubtitle
+import com.f0uri.linkguard.ui.components.riskLabelText
+import com.f0uri.linkguard.ui.components.riskSummaryText
+import com.f0uri.linkguard.ui.components.NeonButton
+import com.f0uri.linkguard.ui.theme.LG
+import com.f0uri.linkguard.ui.theme.LinkGuardMono
+import com.f0uri.linkguard.ui.theme.Palette
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-private enum class HistoryFilter(val label: String) {
-    ALL("الكل"),
-    SAFE("الآمنة"),
-    SUSPICIOUS("المشبوهة"),
-}
+private enum class Filter { ALL, SAFE, SUSPICIOUS, DANGEROUS }
 
-/** Locally stored scan history with QRMaster-style golden filter pills, search, delete, and clear. */
 @Composable
 fun HistoryScreen(
-    scans: List<ScanReport>,
-    onBack: () -> Unit,
+    items: List<ScanReport>,
+    contentPadding: PaddingValues,
     onOpen: (ScanReport) -> Unit,
-    onDelete: (String) -> Unit,
+    onRemove: (ScanReport) -> Unit,
     onClearAll: () -> Unit,
-    modifier: Modifier = Modifier,
+    onStartScan: () -> Unit,
 ) {
-    val palette = LocalLinkGuardPalette.current
+    val colors = LG.colors
     var query by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf(HistoryFilter.ALL) }
+    var filter by remember { mutableStateOf(Filter.ALL) }
     var confirmClear by remember { mutableStateOf(false) }
 
-    val filtered = remember(scans, query, filter) {
-        scans.filter { report ->
+    val filtered = remember(items, query, filter) {
+        items.filter { report ->
+            val q = query.trim()
+            val matchesQuery = q.isEmpty() ||
+                report.domainInfo.displayDomain.contains(q, ignoreCase = true) ||
+                report.url.contains(q, ignoreCase = true) ||
+                report.reasons.any { it.contains(q, ignoreCase = true) }
             val matchesFilter = when (filter) {
-                HistoryFilter.ALL -> true
-                HistoryFilter.SAFE -> report.riskLevel == RiskLevel.SAFE || report.riskLevel == RiskLevel.LOW
-                HistoryFilter.SUSPICIOUS -> report.riskLevel != RiskLevel.SAFE && report.riskLevel != RiskLevel.LOW
+                Filter.ALL -> true
+                Filter.SAFE -> report.riskLevel == RiskLevel.SAFE
+                Filter.SUSPICIOUS -> report.riskLevel == RiskLevel.LOW || report.riskLevel == RiskLevel.MEDIUM
+                Filter.DANGEROUS -> report.riskLevel.isDangerous
             }
-            val matchesQuery = query.isBlank() ||
-                report.url.contains(query, ignoreCase = true) ||
-                report.domainInfo.host.contains(query, ignoreCase = true)
-            matchesFilter && matchesQuery
+            matchesQuery && matchesFilter
         }
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 18.dp,
+            end = 18.dp,
+            top = 4.dp,
+            bottom = contentPadding.calculateBottomPadding() + 12.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(11.dp),
     ) {
         item {
-            ScreenHeader(
-                title = "سجل الفحوصات",
-                subtitle = "محفوظ محليًا على جهازك فقط · ${scans.size} عملية",
-                trailing = {
-                    if (scans.isNotEmpty()) {
-                        IconPill(
-                            icon = LgIcons.Trash,
-                            contentDescription = "حذف السجل",
-                            tint = CriticalRed.copy(alpha = 0.92f),
-                            onClick = { confirmClear = true },
-                        )
-                    }
-                },
-            )
-        }
-
-        // QRMaster-style golden pill segmented filter
-        item {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(palette.inputBg)
-                    .border(1.dp, palette.inputBorder, RoundedCornerShape(999.dp))
-                    .padding(5.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                HistoryFilter.entries.forEach { option ->
-                    val selected = filter == option
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(38.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(
-                                if (selected) GoldActionBrush
-                                else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent)),
-                            )
-                            .clickable { filter = option },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = option.label,
-                            fontFamily = LinkGuardSans,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            fontSize = 13.sp,
-                            color = if (selected) GoldInk else palette.inkSecondary,
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(palette.inputBg)
-                    .border(1.dp, palette.inputBorder, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = LgIcons.Search,
-                    contentDescription = null,
-                    tint = palette.goldIcon,
-                    modifier = Modifier.size(16.dp),
+                GitBuildSectionHeader(
+                    title = "سجل الروابط المفحوصة",
+                    note = "${items.size} فحص محفوظ",
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.width(9.dp))
-                Box(modifier = Modifier.weight(1f)) {
-                    if (query.isEmpty()) {
-                        Text(
-                            text = "ابحث في السجل…",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.inkTertiary,
+                if (items.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.softBg)
+                            .border(1.dp, colors.softBorder, RoundedCornerShape(12.dp))
+                            .clickable { confirmClear = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = LgIcons.Trash,
+                            contentDescription = "حذف السجل",
+                            tint = Palette.DangerBright,
+                            modifier = Modifier.size(17.dp),
                         )
                     }
-                    BasicTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
-                        textStyle = TextStyle(
-                            fontFamily = LinkGuardSans,
-                            color = palette.ink,
-                            fontSize = 14.sp,
-                        ),
-                        cursorBrush = SolidColor(GoldPrimary),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
-                if (query.isNotEmpty()) {
-                    Icon(
-                        imageVector = LgIcons.Close,
-                        contentDescription = "مسح البحث",
-                        tint = palette.goldIcon,
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clickable { query = "" },
+            }
+        }
+
+        // GitBuild `.sign-note` privacy banner
+        item {
+            GlassSoftCard(
+                shape = RoundedCornerShape(18.dp),
+                padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(11.dp),
+                ) {
+                    GitBuildRowIcon(icon = LgIcons.Lock, golden = true)
+                    Text(
+                        text = "يُحفظ سجل الفحوصات محليًا على هاتفك فقط — لا يغادر جهازك أبدًا ويمكن مسحه في أي وقت.",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.5.sp,
+                            lineHeight = 19.sp,
+                        ),
+                        color = colors.inkSubtle,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
         }
 
-        if (filtered.isEmpty()) {
+        if (items.isNotEmpty()) {
+            // Search box + segmented filter chips
             item {
-                GlassCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(30.dp)) {
+                GlassCard(
+                    shape = RoundedCornerShape(22.dp),
+                    padding = PaddingValues(14.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(colors.softBg)
+                                .border(1.dp, colors.softBorder, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        ) {
+                            Icon(
+                                imageVector = LgIcons.Search,
+                                contentDescription = null,
+                                tint = colors.goldText,
+                                modifier = Modifier.size(17.dp),
+                            )
+                            Box(modifier = Modifier.weight(1f)) {
+                                if (query.isEmpty()) {
+                                    Text(
+                                        text = "ابحث بالنطاق أو الرابط أو سبب الحكم…",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                                        color = colors.inkMuted,
+                                    )
+                                }
+                                BasicTextField(
+                                    value = query,
+                                    onValueChange = { query = it },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                        color = colors.ink,
+                                        fontSize = 13.5.sp,
+                                    ),
+                                    cursorBrush = SolidColor(Palette.Gold),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            if (query.isNotEmpty()) {
+                                Icon(
+                                    imageVector = LgIcons.Close,
+                                    contentDescription = "مسح",
+                                    tint = colors.inkMuted,
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clickable { query = "" },
+                                )
+                            }
+                        }
+
+                        // GitBuild `.segmented` style filter row
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(15.dp))
+                                .background(colors.softBg)
+                                .border(1.dp, colors.softBorder, RoundedCornerShape(15.dp))
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            FilterTab("الكل", filter == Filter.ALL, Modifier.weight(1f)) { filter = Filter.ALL }
+                            FilterTab("آمن", filter == Filter.SAFE, Modifier.weight(1f)) { filter = Filter.SAFE }
+                            FilterTab("مشبوه", filter == Filter.SUSPICIOUS, Modifier.weight(1f)) { filter = Filter.SUSPICIOUS }
+                            FilterTab("خطير", filter == Filter.DANGEROUS, Modifier.weight(1f)) { filter = Filter.DANGEROUS }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (items.isEmpty()) {
+            item {
+                GlassCard(
+                    shape = RoundedCornerShape(26.dp),
+                    padding = PaddingValues(horizontal = 26.dp, vertical = 42.dp),
+                ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(58.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(GoldPrimary.copy(alpha = 0.13f))
-                                .border(1.dp, GoldPrimary.copy(alpha = 0.36f), RoundedCornerShape(18.dp)),
+                                .size(68.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(colors.softBg)
+                                .border(1.dp, colors.softBorder, RoundedCornerShape(22.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = LgIcons.History,
                                 contentDescription = null,
-                                tint = palette.goldIcon,
-                                modifier = Modifier.size(24.dp),
+                                tint = colors.goldText,
+                                modifier = Modifier.size(30.dp),
                             )
                         }
-                        Spacer(Modifier.height(12.dp))
                         Text(
-                            text = if (scans.isEmpty()) "السجل فارغ" else "لا توجد نتائج مطابقة",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = palette.ink,
+                            text = "لا توجد فحوصات محفوظة بعد",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = colors.ink,
                         )
-                        Spacer(Modifier.height(3.dp))
                         Text(
-                            text = if (scans.isEmpty()) "ستظهر هنا كل عمليات الفحص التي تُجريها مع نتيجتها." else "جرّب كلمة بحث أخرى أو غيّر التصفية.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = palette.inkSecondary,
+                            text = "ستظهر هنا جميع الروابط التي تفحصها مع درجة خطورتها وتاريخ الفحص.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.inkSubtle,
                             textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        NeonButton(
+                            text = "ابدأ أول فحص",
+                            onClick = onStartScan,
                         )
                     }
                 }
             }
+        } else if (filtered.isEmpty()) {
+            item {
+                GlassCard(
+                    shape = RoundedCornerShape(22.dp),
+                    padding = PaddingValues(24.dp),
+                ) {
+                    Text(
+                        text = "لا توجد نتائج تطابق البحث أو التصفية الحالية.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.inkSubtle,
+                    )
+                }
+            }
         } else {
-            items(filtered, key = { it.id }) { report ->
-                HistoryRow(
+            items(filtered, key = { "${it.url}#${it.scannedAt}" }) { report ->
+                HistoryProjectRow(
                     report = report,
                     onClick = { onOpen(report) },
-                    onDelete = { onDelete(report.id) },
-                )
-            }
-        }
-
-        if (scans.isNotEmpty()) {
-            item {
-                GlassActionButton(
-                    text = "حذف كامل السجل",
-                    icon = LgIcons.Trash,
-                    accent = CriticalRed,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { confirmClear = true },
+                    onDelete = { onRemove(report) },
                 )
             }
         }
     }
 
     if (confirmClear) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = { confirmClear = false }) {
-            GlassCard(padding = PaddingValues(22.dp), glow = CriticalRed, glowAlpha = 0.22f) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "حذف كامل السجل؟",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = palette.ink,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "سيُحذف سجل الفحوصات نهائيًا من هذا الجهاز ولا يمكن استرجاعه.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.inkSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GlassActionButton(
-                            text = "إلغاء",
-                            accent = GoldLight,
-                            modifier = Modifier.weight(1f),
-                            onClick = { confirmClear = false },
-                        )
-                        GlassActionButton(
-                            text = "حذف",
-                            accent = CriticalRed,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                confirmClear = false
-                                onClearAll()
-                            },
-                        )
-                    }
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            containerColor = colors.bg2,
+            titleContentColor = colors.ink,
+            textContentColor = colors.inkSubtle,
+            title = { Text("مسح السجل بالكامل") },
+            text = { Text("سيتم حذف جميع الفحوصات المحفوظة (${items.size}) نهائيًا من هذا الجهاز.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    onClearAll()
+                }) {
+                    Text("مسح الكل", color = Palette.DangerBright)
                 }
-            }
-        }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) {
+                    Text("إلغاء", color = colors.goldText)
+                }
+            },
+        )
     }
 }
 
 @Composable
-private fun HistoryRow(report: ScanReport, onClick: () -> Unit, onDelete: () -> Unit) {
-    val palette = LocalLinkGuardPalette.current
-    val accent = report.riskLevel.color()
-    GlassCard(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        padding = PaddingValues(14.dp),
+private fun FilterTab(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = LG.colors
+    val shape = RoundedCornerShape(11.dp)
+    val mod = if (selected) {
+        Modifier
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(Palette.GoldLight, Palette.Gold)))
+    } else {
+        Modifier.clip(shape)
+    }
+    Box(
+        modifier = modifier
+            .then(mod)
+            .clickable(onClick = onClick)
+            .padding(vertical = 9.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(accent.copy(alpha = 0.14f))
-                        .border(1.dp, accent.copy(alpha = 0.32f), RoundedCornerShape(13.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = when (report.riskLevel) {
-                            RiskLevel.SAFE, RiskLevel.LOW -> LgIcons.ShieldCheck
-                            RiskLevel.MEDIUM -> LgIcons.Warning
-                            else -> LgIcons.Block
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontSize = 12.5.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            ),
+            color = if (selected) Palette.GoldInk else colors.inkSubtle,
+        )
+    }
+}
+
+/**
+ * Exact GitBuild `.proj` row (`46x46dp` rounded-14dp tile + `IBM Plex Mono` domain + status pill + delete icon).
+ */
+@Composable
+private fun HistoryProjectRow(
+    report: ScanReport,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val colors = LG.colors
+    val formatter = remember { SimpleDateFormat("yyyy/MM/dd · HH:mm", Locale.US) }
+    val tone = when {
+        report.riskLevel == RiskLevel.SAFE -> GitBuildBadgeTone.SAFE
+        report.riskLevel.isDangerous -> GitBuildBadgeTone.DANGER
+        else -> GitBuildBadgeTone.GOLD
+    }
+
+    GlassCard(
+        shape = RoundedCornerShape(22.dp),
+        padding = PaddingValues(horizontal = 15.dp, vertical = 14.dp),
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        if (report.riskLevel.isDangerous) {
+                            Brush.linearGradient(listOf(Palette.DangerBright.copy(alpha = 0.22f), Palette.Danger.copy(alpha = 0.10f)))
+                        } else {
+                            Brush.linearGradient(listOf(Palette.GoldLight.copy(alpha = 0.24f), Palette.Gold.copy(alpha = 0.10f)))
                         },
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(17.dp),
                     )
-                }
-                Spacer(Modifier.width(11.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = report.domainInfo.displayDomain.ifBlank { report.url },
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 13.5.sp,
-                            textDirection = TextDirection.Ltr,
-                        ),
-                        color = palette.ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = ReportFormatter.formatDate(report.scannedAt),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.inkSecondary,
-                    )
-                }
-                GlassPill(color = accent) {
-                    Text(
-                        text = report.riskLabel(),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(palette.inputBg)
-                        .border(1.dp, palette.line, RoundedCornerShape(9.dp))
-                        .clickable(onClick = onDelete),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = LgIcons.Close,
-                        contentDescription = "حذف",
-                        tint = palette.goldIcon,
-                        modifier = Modifier.size(13.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.height(9.dp))
-            HairlineDivider(modifier = Modifier.fillMaxWidth(), alpha = 0.10f)
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = report.url,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        textDirection = TextDirection.Ltr,
+                    .border(
+                        1.dp,
+                        if (report.riskLevel.isDangerous) Palette.Danger.copy(alpha = 0.42f) else Palette.Gold.copy(alpha = 0.36f),
+                        RoundedCornerShape(14.dp),
                     ),
-                    color = palette.inkSecondary,
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "${report.riskScore}",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = LinkGuardMono,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = if (report.riskLevel.isDangerous) Palette.DangerBright else colors.goldText,
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = report.domainInfo.displayDomain.ifBlank { report.url },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontFamily = LinkGuardMono,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textDirection = TextDirection.Ltr,
+                    ),
+                    color = colors.ink,
                 )
-                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "${report.riskScore}/100",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = accent,
+                    text = report.reasons.firstOrNull() ?: report.recommendation,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = colors.inkSubtle,
+                )
+                Text(
+                    text = formatter.format(Date(report.scannedAt)),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = LinkGuardMono,
+                        fontSize = 11.sp,
+                        textDirection = TextDirection.Ltr,
+                    ),
+                    color = colors.inkMuted,
+                )
+            }
+
+            GitBuildStatusBadge(
+                label = report.riskLevel.riskLabelText,
+                tone = tone,
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.softBg)
+                    .border(1.dp, colors.softBorder, RoundedCornerShape(10.dp))
+                    .clickable(onClick = onDelete),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = LgIcons.Close,
+                    contentDescription = "حذف",
+                    tint = colors.inkMuted,
+                    modifier = Modifier.size(14.dp),
                 )
             }
         }

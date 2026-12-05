@@ -118,6 +118,19 @@ object UrlAnalyzer {
             risk += 14
         }
 
+        val decodedB64Route = parsed.pathSegments.firstNotNullOfOrNull { seg ->
+            TextNorm.decodeBase64Route(seg)?.let { seg to it }
+        }
+        if (decodedB64Route != null) {
+            val (_, hiddenRoute) = decodedB64Route
+            findings += Finding(
+                "مسار مموّه بترميز Base64",
+                "مقطع المسار يخفي مسار التوجيه «${hiddenRoute.take(48)}» بترميز Base64، وهو أسلوب شائع في حملات الإعلانات الاحتيالية.",
+                Severity.HIGH,
+            )
+            risk += 28
+        }
+
         val decodedUrl = TextNorm.decoded(raw)
         if (TextNorm.containsArabic(decodedUrl)) {
             findings += Finding(

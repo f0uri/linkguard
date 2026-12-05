@@ -110,9 +110,10 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
                 error = null,
             )
         }
-        val engine: ScanEngine = app.engineFor(prefs.allowNetwork)
+        val engine: ScanEngine = app.engineFor(prefs.allowNetwork || prefs.allowOnlineReputation)
         val options = ScanOptions(
             allowNetwork = prefs.allowNetwork,
+            allowOnlineReputation = prefs.allowOnlineReputation,
             allowExternalReputation = prefs.allowExternalReputation,
         )
         scanJob = viewModelScope.launch {
@@ -178,7 +179,9 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setNetworkAllowed(value: Boolean) = app.settings.update { it.copy(allowNetwork = value) }
+    fun setOnlineReputationAllowed(value: Boolean) = app.settings.update { it.copy(allowOnlineReputation = value) }
     fun setExternalAllowed(value: Boolean) = app.settings.update { it.copy(allowExternalReputation = value) }
+    fun setSafeBrowsingApiKey(value: String) = app.settings.update { it.copy(safeBrowsingApiKey = value) }
     fun setDarkTheme(value: Boolean) = app.settings.update { it.copy(darkTheme = value) }
     fun setBrowserGuard(value: Boolean) = app.settings.update { it.copy(browserGuard = value) }
     fun setGuardOnlyDangerous(value: Boolean) = app.settings.update { it.copy(guardWarnOnlyDangerous = value) }

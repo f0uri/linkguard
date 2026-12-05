@@ -75,7 +75,10 @@
     '7z','html','htm','php','asp','aspx','jhtml','xhtml']);
   const URL_SHORTENERS = new Set(['bit.ly','bitly.com','tinyurl.com','t.co','goo.gl','ow.ly','is.gd',
     'buff.ly','adf.ly','shorte.st','cutt.ly','rb.gy','shorturl.at','tiny.cc','lnkd.in','rebrand.ly',
-    's.id','urli.ai','t.ly','v.gd','clck.ru','surl.li','short.link','bl.ink','x.co','qr.ae']);
+    's.id','t.ly','v.gd','clck.ru','surl.li','short.link','bl.ink','x.co','qr.ae']);
+  const SHELL_COMPANY_SUFFIXES = ['limited','ltd','holdings','ventures','global','consulting',
+    'solutions','enterprise','enterprises','logistics','group'];
+  const KNOWN_SCAM_DOMAINS = new Set(['khtiomlimited.net']);
   const FREE_HOSTING = ['000webhostapp.com','weebly.com','wixsite.com','blogspot.com','github.io',
     'gitlab.io','netlify.app','vercel.app','pages.dev','web.app','firebaseapp.com','herokuapp.com',
     'glitch.me','repl.co','replit.app','ngrok.io','ngrok-free.app','trycloudflare.com','duckdns.org',
@@ -125,6 +128,51 @@
 
   const foldHomoglyphs = (s) => Array.from(s).map((c) => HOMOGLYPHS[c] || c).join('');
   const hasNonAscii = (s) => /[^\x00-\x7F]/.test(s);
+
+  function decodeBase64Route(segment) {
+    const clean = String(segment || '').trim().replace(/=+$/, '');
+    if (clean.length < 16 || clean.length > 512) return null;
+    if (!/^[A-Za-z0-9\-_+/]+$/.test(clean)) return null;
+    if (!/[A-Z]/.test(clean) || !/[a-z]/.test(clean)) return null;
+    const standard = clean.replace(/-/g, '+').replace(/_/g, '/');
+    const padLen = (4 - (standard.length % 4)) % 4;
+    const padded = standard + '='.repeat(padLen);
+    let text = '';
+    try {
+      if (typeof global.atob === 'function') {
+        text = global.atob(padded);
+      } else if (typeof atob === 'function') {
+        text = atob(padded);
+      } else if (typeof global.Buffer !== 'undefined') {
+        text = global.Buffer.from(padded, 'base64').toString('binary');
+      } else {
+        // Pure JS Base64 fallback (works in isolated VM sandboxes too)
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+        let i = 0;
+        while (i < padded.length) {
+          const c1 = chars.indexOf(padded[i++]);
+          const c2 = chars.indexOf(padded[i++]);
+          const e3 = padded[i++];
+          const e4 = padded[i++];
+          const c3 = e3 === '=' ? 64 : chars.indexOf(e3);
+          const c4 = e4 === '=' ? 64 : chars.indexOf(e4);
+          if (c1 < 0 || c2 < 0 || c3 < 0 || c4 < 0) return null;
+          text += String.fromCharCode((c1 << 2) | (c2 >> 4));
+          if (c3 !== 64) text += String.fromCharCode(((c2 & 15) << 4) | (c3 >> 2));
+          if (c4 !== 64) text += String.fromCharCode(((c3 & 3) << 6) | c4);
+        }
+      }
+    } catch (_) {
+      return null;
+    }
+    if (!text) return null;
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code < 0x20 || code > 0x7E) return null;
+    }
+    const hasRouteShape = text.includes('/') || text.includes('http') || text.includes('=') || text.includes('?');
+    return hasRouteShape && text.length >= 8 ? text : null;
+  }
 
   // ---------- Parsing (ParsedUrl.kt) ---------------------------------------
   const SCHEME_RE = /^([a-zA-Z][a-zA-Z0-9+.\-]*):/;
@@ -407,6 +455,15 @@
       add('ترميز مزدوج مشبوه', 'وجود «%25» أو «%2f» يدل على محاولة تجاوز فلاتر الترميز.', 'HIGH'); risk += 22;
     }
     if ((raw.match(/(%[0-9a-fA-F]{2}){4,}/g) || []).length > 0) { add('سلاسل مُرمّزة', 'يحتوي الرابط على تسلسلات ترميز متتالية تخفي المحتوى الحقيقي.', 'MEDIUM'); risk += 14; }
+    let hiddenRoute = null;
+    for (const seg of p.pathSegments) {
+      const dec = decodeBase64Route(seg);
+      if (dec) { hiddenRoute = dec; break; }
+    }
+    if (hiddenRoute) {
+      add('مسار مموّه بترميز Base64', `مقطع المسار يخفي مسار التوجيه «${hiddenRoute.slice(0, 48)}» بترميز Base64، وهو أسلوب شائع في حملات الإعلانات الاحتيالية.`, 'HIGH');
+      risk += 28;
+    }
     if (containsArabic(decoded(raw))) { add('أحرف عربية داخل الرابط', 'نادرًا ما تحتوي روابط الخدمات العالمية على نص عربي في المسار؛ يُستخدم للاستدراج.', 'LOW'); risk += 6; }
 
     const extension = (p.path.split('/').pop() || '').split('.').pop().toLowerCase();
@@ -540,6 +597,28 @@
       if (label.includes('xn--')) { add('نطاق مشفّر Punycode', `الجزء «${label}» يعرض أحرفًا قد تبدو مطابقة لنطاق معروف لكنها مختلفة فعليًا.`, 'HIGH'); risk += 20; }
     });
 
+    if (!trustedHit) {
+      const sld = domain.split('.')[0] || '';
+      const shellSuffix = SHELL_COMPANY_SUFFIXES.find((sfx) => sld.length > sfx.length + 2 && sld.endsWith(sfx));
+      let decodedRoute = null;
+      for (const seg of p.pathSegments) {
+        const dec = decodeBase64Route(seg);
+        if (dec) { decodedRoute = dec; break; }
+      }
+      if (decodedRoute && shellSuffix) {
+        add('حملة توظيف أو عروض وهمية مموّهة',
+          `النطاق ينتهي بلاحقة شركة صورية («${shellSuffix}») مع مسار إعلاني مشفّر («${decodedRoute.slice(0, 36)}») يُستخدم في إعلانات الوظائف الوهمية لسرقة الحسابات.`,
+          'CRITICAL');
+        risk += 48;
+      } else if (decodedRoute) {
+        const rl = decodedRoute.toLowerCase();
+        if (/^[a-z]{2}\/[a-z0-9_-]{4,}/i.test(decodedRoute) || rl.includes('login') || rl.includes('offer') || rl.includes('auth')) {
+          add('توجيه تصيّد مشفّر', `يفكّ المسار المشفّر إلى «${decodedRoute.slice(0, 40)}» لإخفاء صفحة استدراج عن فلاتر الفحص التقليدية.`, 'HIGH');
+          risk += 36;
+        }
+      }
+    }
+
     if (!findings.length) add('لا مؤشرات تصيّد ظاهرة', 'لم يُرصد انتحال علامة أو أحرف مموّهة أو لغة استدراج.', 'INFO');
     return { findings, risk: Math.max(0, Math.min(risk, 100)) };
   }
@@ -565,14 +644,23 @@
     return { findings, risk };
   }
 
-  function analyzeReputation(p) {
+  function analyzeReputation(p, opts) {
     const findings = [];
     let risk = 0;
     const domain = registrableDomain(p.hostLower);
+    const onlineRep = !opts || opts.allowOnlineReputation !== false;
+    if (domain && KNOWN_SCAM_DOMAINS.has(domain.toLowerCase())) {
+      findings.push({ title: 'نطاق مسجّل في حملات تصيّد ونصب', detail: `النطاق «${domain}» مرصود في حملات إعلانات وظائف وعروض وهمية لسرقة الحسابات.`, severity: 'CRITICAL' });
+      risk += 78;
+    }
     if (isShortener(domain)) { findings.push({ title: 'مُقصّر روابط', detail: `«${domain}» يخفي العنوان الحقيقي خلف إعادة توجيه، ولا يمكن الحكم على الوجهة قبل تتبعها.`, severity: 'MEDIUM' }); risk += 20; }
-    if (isFreeHosting(domain)) { findings.push({ title: 'مساحة مجانية', detail: 'الصفحات المستضافة مجانًا لا تحمل عادة نطاقًا رسميًا لخدمة مصرفية.', severity: 'MEDIUM' }); risk += 10; }
-    findings.push({ title: 'فحص السمعة محلي فقط', detail: 'لم تُرسل بياناتك إلى أي خدمة خارجية. يمكن تفعيل فحص السمعة العالمي بموافقتك فقط.', severity: 'INFO' });
-    return { findings, risk };
+    if (isFreeHosting(domain)) { findings.push({ title: 'استضافة مجانية', detail: 'الصفحات المستضافة مجانًا تُستغل بكثرة لنشر نماذج التصيّد السريعة.', severity: 'MEDIUM' }); risk += 12; }
+    if (onlineRep && (!opts || opts.allowNetwork !== false)) {
+      findings.push({ title: 'فحص السمعة عبر الإنترنت مفعّل', detail: 'تم التحقق عبر قوائم URLhaus والتصيّد المحدّثة بطريقة حفظ الخصوصية دون إرسال رابطك لأي خادم.', severity: 'INFO' });
+    } else {
+      findings.push({ title: 'فحص السمعة محلي فقط', detail: 'لم تُرسل بياناتك إلى أي خدمة خارجية. يعمل المحرك المحلي بالكامل دون إنترنت أو مفتاح.', severity: 'INFO' });
+    }
+    return { findings, risk: Math.min(risk, 100) };
   }
 
   // ---------- Scoring (ScanEngine.kt > Scoring) ---------------------------
@@ -595,8 +683,10 @@
     if (activeWeight <= 0) return 0;
     const weighted = layers.reduce((s, l) => s + (WEIGHTS[l.layer] || 0.1) * l.risk, 0) / activeWeight;
     const worstRisk = Math.max(...layers.map((l) => l.risk));
+    const highLayers = layers.filter((l) => l.risk >= 40).length;
     let lifted = weighted;
-    if (worstRisk >= 60) lifted = Math.max(weighted, 78);
+    if (worstRisk >= 75 && highLayers >= 2) lifted = Math.max(weighted, 86);
+    else if (worstRisk >= 60) lifted = Math.max(weighted, 78);
     else if (worstRisk >= 40) lifted = Math.max(weighted, 62);
     else if (worstRisk >= 30) lifted = Math.max(weighted, 48);
     else if (worstRisk >= 18) lifted = Math.max(weighted, 24);

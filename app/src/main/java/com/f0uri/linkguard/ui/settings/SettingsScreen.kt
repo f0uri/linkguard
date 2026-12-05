@@ -1,9 +1,11 @@
 package com.f0uri.linkguard.ui.settings
 
-import androidx.compose.animation.AnimatedVisibility
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,14 +17,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,219 +36,364 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.f0uri.linkguard.BuildConfig
 import com.f0uri.linkguard.data.AppSettings
 import com.f0uri.linkguard.data.UpdateState
-import com.f0uri.linkguard.ui.components.GlassActionButton
+import com.f0uri.linkguard.ui.components.GhostButton
+import com.f0uri.linkguard.ui.components.GitBuildBadgeTone
+import com.f0uri.linkguard.ui.components.GitBuildRow
+import com.f0uri.linkguard.ui.components.GitBuildRowIcon
+import com.f0uri.linkguard.ui.components.GitBuildSectionHeader
+import com.f0uri.linkguard.ui.components.GitBuildStatusBadge
+import com.f0uri.linkguard.ui.components.GitBuildSwitch
 import com.f0uri.linkguard.ui.components.GlassCard
-import com.f0uri.linkguard.ui.components.HairlineDivider
+import com.f0uri.linkguard.ui.components.GlassSoftCard
 import com.f0uri.linkguard.ui.components.LgIcons
-import com.f0uri.linkguard.ui.components.LinkGuardMark
-import com.f0uri.linkguard.ui.components.NeonScanButton
-import com.f0uri.linkguard.ui.components.ScreenHeader
-import com.f0uri.linkguard.ui.theme.CriticalRed
-import com.f0uri.linkguard.ui.theme.GoldActionBrush
-import com.f0uri.linkguard.ui.theme.GoldInk
-import com.f0uri.linkguard.ui.theme.GoldLight
-import com.f0uri.linkguard.ui.theme.GoldPrimary
-import com.f0uri.linkguard.ui.theme.LocalLinkGuardPalette
-import com.f0uri.linkguard.ui.theme.SafeGreen
+import com.f0uri.linkguard.ui.components.NeonButton
+import com.f0uri.linkguard.ui.components.ShieldBrandMark
+import com.f0uri.linkguard.ui.theme.LG
+import com.f0uri.linkguard.ui.theme.LinkGuardMono
+import com.f0uri.linkguard.ui.theme.Palette
 
-/** Privacy switches, browser protection, dark theme, and the OTA update card — styled in QRMaster's golden glass. */
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
-    updateState: UpdateState,
-    onBack: () -> Unit,
-    onNetworkChange: (Boolean) -> Unit,
-    onExternalChange: (Boolean) -> Unit,
-    onDarkThemeChange: (Boolean) -> Unit,
-    onBrowserGuardChange: (Boolean) -> Unit,
-    onGuardOnlyDangerousChange: (Boolean) -> Unit,
-    onCheckUpdate: () -> Unit,
+    otaState: UpdateState,
+    contentPadding: PaddingValues,
+    onToggleNetwork: (Boolean) -> Unit,
+    onToggleOnlineReputation: (Boolean) -> Unit,
+    onToggleExternal: (Boolean) -> Unit,
+    onUpdateSafeBrowsingKey: (String) -> Unit,
+    onToggleDark: (Boolean) -> Unit,
+    onToggleGuard: (Boolean) -> Unit,
+    onToggleGuardOnlyDangerous: (Boolean) -> Unit,
+    onCheckUpdates: () -> Unit,
     onDownloadUpdate: (UpdateState.Available) -> Unit,
     onInstallUpdate: (String) -> Unit,
-    onOpenInstallPermission: () -> Unit,
-    onDismissUpdate: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val palette = LocalLinkGuardPalette.current
-    var showExternalConsent by remember { mutableStateOf(false) }
+    val colors = LG.colors
+    val context = LocalContext.current
+    val scroll = rememberScrollState()
+    var confirmFullUrlConsent by remember { mutableStateOf(false) }
+    var confirmDirectConsent by remember { mutableStateOf(false) }
+    var editGsbKeyDialog by remember { mutableStateOf(false) }
+    var gsbDraft by remember(settings.safeBrowsingApiKey) { mutableStateOf(settings.safeBrowsingApiKey) }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scroll)
+            .padding(contentPadding)
+            .padding(horizontal = 18.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            ScreenHeader(
-                title = "الإعدادات",
-                subtitle = "تخصيص الأمان والخصوصية والمظهر والتحديثات",
-            )
-        }
-
-        item {
-            UpdateCard(
-                state = updateState,
-                onCheck = onCheckUpdate,
-                onDownload = onDownloadUpdate,
-                onInstall = onInstallUpdate,
-                onPermission = onOpenInstallPermission,
-                onDismiss = onDismissUpdate,
-            )
-        }
-
-        item { GroupLabel("الأمان والخصوصية", LgIcons.Shield) }
-
-        item {
-            SettingsCard {
-                SettingRow(
-                    icon = LgIcons.Bolt,
-                    title = "الفحص الشبكي",
-                    description = "تتبع إعادة التوجيه وفحص شهادة SSL وسمعة الموقع. يفتح اتصالًا بالموقع نفسه فقط، دون وسيط.",
-                    checked = settings.allowNetwork,
-                    onCheckedChange = onNetworkChange,
-                )
-                HairlineDivider(modifier = Modifier.fillMaxWidth())
-                SettingRow(
-                    icon = LgIcons.Globe,
-                    title = "خدمات السمعة الخارجية",
-                    description = "إرسال الرابط إلى خدمة سمعة خارجية. معطّل افتراضيًا ولا يعمل إلا بموافقتك الصريحة.",
-                    checked = settings.allowExternalReputation,
-                    onCheckedChange = { enabled ->
-                        if (enabled) showExternalConsent = true else onExternalChange(false)
+        // Section 1 — Online Reputation & Privacy (exact GitBuild `.sec-title` + `.glass` grouped rows)
+        GitBuildSectionHeader(
+            title = "فحص السمعة والخصوصية",
+            note = "بدون مفاتيح مدمجة · خصوصية كاملة",
+        )
+        GlassCard(
+            shape = RoundedCornerShape(22.dp),
+            padding = PaddingValues(vertical = 2.dp),
+        ) {
+            Column {
+                GitBuildRow(
+                    icon = LgIcons.Shield,
+                    title = "فحص السمعة عبر الإنترنت",
+                    subtitle = "يتحقق من قوائم URLhaus والتصيّد المحدّثة وبصمات التجزئة دون إرسال الرابط الكامل لأي خدمة خارجية.",
+                    goldenIcon = true,
+                    showDivider = true,
+                    trailing = {
+                        GitBuildSwitch(
+                            checked = settings.allowOnlineReputation,
+                            onCheckedChange = onToggleOnlineReputation,
+                        )
                     },
                 )
-                HairlineDivider(modifier = Modifier.fillMaxWidth())
-                SettingRow(
-                    icon = LgIcons.Radar,
-                    title = "حماية التصفح",
-                    description = "فحص الروابط قبل فتحها من التطبيقات الأخرى، وعرض تحذير عند الاشتباه.",
-                    checked = settings.browserGuard,
-                    onCheckedChange = onBrowserGuardChange,
-                )
-                AnimatedVisibility(visible = settings.browserGuard) {
-                    Column {
-                        HairlineDivider(modifier = Modifier.fillMaxWidth())
-                        SettingRow(
-                            icon = LgIcons.Warning,
-                            title = "تحذير للروابط الخطرة فقط",
-                            description = "إظهار شاشة التحذير عند الخطورة العالية أو الحرجة فقط، دون مقاطعة الروابط المتوسطة.",
-                            checked = settings.guardWarnOnlyDangerous,
-                            onCheckedChange = onGuardOnlyDangerousChange,
+                GitBuildRow(
+                    icon = LgIcons.Globe,
+                    title = "الاتصال المباشر بالرابط أثناء الفحص",
+                    subtitle = "إرسال الرابط الكامل للموقع المستهدف وتتبع التحويلات؛ يتطلب موافقتك الصريحة.",
+                    goldenIcon = true,
+                    showDivider = true,
+                    trailing = {
+                        GitBuildSwitch(
+                            checked = settings.allowNetwork,
+                            onCheckedChange = { if (it) confirmDirectConsent = true else onToggleNetwork(false) },
                         )
-                    }
-                }
-            }
-        }
-
-        item { GroupLabel("المظهر", LgIcons.Moon) }
-
-        item {
-            SettingsCard {
-                SettingRow(
-                    icon = LgIcons.Moon,
-                    title = "الوضع الداكن",
-                    description = if (settings.darkTheme) "مفعّل — خلفية داكنة فاخرة مع لمسات ذهبية" else "معطّل — مظهر فاتح دافئ مع لمسات ذهبية",
-                    checked = settings.darkTheme,
-                    onCheckedChange = onDarkThemeChange,
+                    },
                 )
-            }
-        }
-
-        item { GroupLabel("عن التطبيق", LgIcons.Lock) }
-
-        item {
-            GlassCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        LinkGuardMark(size = 50.dp, glowing = false)
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "LinkGuard Premium",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = palette.goldText,
-                            )
-                            Text(
-                                text = "الإصدار ${BuildConfig.VERSION_NAME} · Scan. Detect. Stay Safe.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = palette.inkSecondary,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    HairlineDivider(modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = "فحص الروابط محليًا بست طبقات: تحليل الرابط، فحص النطاق، كشف التصيّد، فحص إعادة التوجيه، فحص SSL، وفحص السمعة. لا حسابات، ولا تتبع، ولا تحليلات. السجل يبقى في قاعدة بيانات محلية على هذا الجهاز.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.inkSecondary,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "تنبيه أمني: HTTPS وحده ليس دليل أمان، وغياب التحذيرات ليس دليل أمان قاطعًا.",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.goldText,
-                    )
-                }
-            }
-        }
-    }
-
-    if (showExternalConsent) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = { showExternalConsent = false }) {
-            GlassCard(padding = PaddingValues(22.dp), glow = GoldPrimary, glowAlpha = 0.22f) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = LgIcons.Globe,
-                        contentDescription = null,
-                        tint = palette.goldIcon,
-                        modifier = Modifier.size(30.dp),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "موافقة على مشاركة الرابط",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = palette.ink,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "عند تفعيل هذا الخيار سيُرسل الرابط الذي تفحصه إلى خدمة سمعة خارجية للتحقق من سمعته. لا تفعّله إن كنت تفحص روابط خاصة أو حساسة أو تحتوي بياناتك.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.inkSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GlassActionButton(
-                            text = "إلغاء",
-                            accent = palette.inkSecondary,
-                            modifier = Modifier.weight(1f),
-                            onClick = { showExternalConsent = false },
+                GitBuildRow(
+                    icon = LgIcons.Key,
+                    title = "مفتاح Google Safe Browsing (اختياري)",
+                    subtitle = if (settings.safeBrowsingApiKey.isBlank()) {
+                        "غير مضاف — يعمل المحرك المحلي وقوائم URLhaus بدونه، وعند إضافته يُرسل بادئة تجزئة 4 بايت فقط."
+                    } else {
+                        "مضاف على جهازك — يُرسل بادئة تجزئة SHA-256 من 4 بايت فقط دون كشف الرابط."
+                    },
+                    goldenIcon = settings.safeBrowsingApiKey.isNotBlank(),
+                    showDivider = true,
+                    onClick = {
+                        gsbDraft = settings.safeBrowsingApiKey
+                        editGsbKeyDialog = true
+                    },
+                    trailing = {
+                        GitBuildStatusBadge(
+                            label = if (settings.safeBrowsingApiKey.isBlank()) "إضافة" else "مفعّل",
+                            tone = if (settings.safeBrowsingApiKey.isBlank()) GitBuildBadgeTone.NEUTRAL else GitBuildBadgeTone.GOLD,
                         )
-                        GlassActionButton(
-                            text = "أوافق",
-                            accent = GoldLight,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                showExternalConsent = false
-                                onExternalChange(true)
+                    },
+                )
+                GitBuildRow(
+                    icon = LgIcons.Globe,
+                    title = "إرسال الرابط الكامل لفحص URLhaus المباشر",
+                    subtitle = "معطّل افتراضيًا — لا يُرسل أي رابط كامل لخدمة خارجية إلا بموافقتك الصريحة هنا.",
+                    goldenIcon = settings.allowExternalReputation,
+                    showDivider = false,
+                    trailing = {
+                        GitBuildSwitch(
+                            checked = settings.allowExternalReputation,
+                            onCheckedChange = { want ->
+                                if (want) confirmFullUrlConsent = true else onToggleExternal(false)
                             },
                         )
-                    }
-                }
+                    },
+                )
             }
         }
+
+        // Section 2 — Browser Guard
+        GitBuildSectionHeader(
+            title = "درع المتصفح التلقائي",
+            note = "فحص الروابط المفتوحة باستخدام LinkGuard",
+        )
+        GlassCard(
+            shape = RoundedCornerShape(22.dp),
+            padding = PaddingValues(vertical = 2.dp),
+        ) {
+            Column {
+                GitBuildRow(
+                    icon = LgIcons.Shield,
+                    title = "تفعيل درع المتصفح",
+                    subtitle = "يفحص الروابط التي تضغط عليها في واتساب وتيليجرام والرسائل قبل فتح المتصفح.",
+                    goldenIcon = true,
+                    showDivider = true,
+                    trailing = {
+                        GitBuildSwitch(
+                            checked = settings.browserGuard,
+                            onCheckedChange = { enabled ->
+                                onToggleGuard(enabled)
+                            },
+                        )
+                    },
+                )
+                GitBuildRow(
+                    icon = LgIcons.Radar,
+                    title = "اعتراض الروابط الخطيرة فقط",
+                    subtitle = "يمرّر الروابط السليمة فورًا إلى متصفحك، ويوقفك فقط عند اكتشاف خطر.",
+                    goldenIcon = settings.browserGuard,
+                    showDivider = true,
+                    trailing = {
+                        GitBuildSwitch(
+                            checked = settings.guardWarnOnlyDangerous,
+                            enabled = settings.browserGuard,
+                            onCheckedChange = onToggleGuardOnlyDangerous,
+                        )
+                    },
+                )
+
+            }
+        }
+
+        // Section 3 — Appearance
+        GitBuildSectionHeader(
+            title = "المظهر والعرض",
+            note = "تصميم زجاجي ذهبي",
+        )
+        GlassCard(
+            shape = RoundedCornerShape(22.dp),
+            padding = PaddingValues(vertical = 2.dp),
+        ) {
+            GitBuildRow(
+                icon = LgIcons.Moon,
+                title = "المظهر الداكن",
+                subtitle = if (settings.darkTheme) "مفعّل — خلفية داكنة (#0D1117) بلمسات ذهبية" else "معطّل — مظهر فاتح دافئ (#F7F5F0)",
+                goldenIcon = true,
+                showDivider = false,
+                trailing = {
+                    GitBuildSwitch(
+                        checked = settings.darkTheme,
+                        onCheckedChange = onToggleDark,
+                    )
+                },
+            )
+        }
+
+        // Section 4 — OTA Updates
+        GitBuildSectionHeader(
+            title = "التحديثات والإصدار",
+            note = "الإصدار الحالي v${BuildConfig.VERSION_NAME}",
+        )
+        UpdateCard(
+            state = otaState,
+            onCheck = onCheckUpdates,
+            onDownload = onDownloadUpdate,
+            onInstall = onInstallUpdate,
+        )
+
+        // Section 5 — About card (GitBuild `.appcard`)
+        GlassCard(
+            shape = RoundedCornerShape(22.dp),
+            padding = PaddingValues(16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                ShieldBrandMark(size = 54.dp)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "LinkGuard",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = colors.ink,
+                    )
+                    Text(
+                        text = "com.f0uri.linkguard · v${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = LinkGuardMono,
+                            fontSize = 12.sp,
+                            textDirection = TextDirection.Ltr,
+                        ),
+                        color = colors.inkSubtle,
+                    )
+                    Text(
+                        text = "6 طبقات فحص أمنية · بدون تتبع أو إعلانات",
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        color = colors.goldText,
+                    )
+                }
+                GitBuildStatusBadge(
+                    label = "محمي",
+                    tone = GitBuildBadgeTone.GOLD,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+    }
+
+    if (confirmDirectConsent) {
+        AlertDialog(
+            onDismissRequest = { confirmDirectConsent = false },
+            containerColor = colors.bg2,
+            title = { Text("السماح بالاتصال المباشر بالرابط؟", color = colors.ink) },
+            text = { Text("سيُرسل الرابط الكامل إلى الموقع الذي تفحصه وإلى أي وجهة يُعاد التوجيه إليها. قد يحتوي الرابط على بيانات حساسة. يمكن إيقاف هذا الخيار في أي وقت، ويعمل الفحص المحلي وقوائم السمعة بدونه.", color = colors.inkSubtle) },
+            confirmButton = { TextButton(onClick = { confirmDirectConsent = false; onToggleNetwork(true) }) { Text("أوافق", color = colors.goldText) } },
+            dismissButton = { TextButton(onClick = { confirmDirectConsent = false }) { Text("إلغاء", color = colors.inkSubtle) } },
+        )
+    }
+
+    if (confirmFullUrlConsent) {
+        AlertDialog(
+            onDismissRequest = { confirmFullUrlConsent = false },
+            containerColor = colors.bg2,
+            titleContentColor = colors.ink,
+            textContentColor = colors.inkSubtle,
+            title = { Text("موافقة صريحة على مشاركة الرابط الكامل") },
+            text = {
+                Text(
+                    "ملاحظة مهمّة: ميزة «فحص السمعة عبر الإنترنت» تعمل أصلًا بدون إرسال الرابط الكامل (عبر قوائم التهديدات وبصمات التجزئة).\n\n" +
+                        "تفعيل هذا الخيار الإضافي يسمح بإرسال نص الرابط الكامل مباشرةً إلى واجهة URLhaus العامة للتحقق من المسار الكامل. لا تفعّله إذا كنت تفحص روابط خاصة أو سرية.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmFullUrlConsent = false
+                    onToggleExternal(true)
+                }) {
+                    Text("أوافق على إرسال الرابط", color = colors.goldText)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmFullUrlConsent = false }) {
+                    Text("إلغاء", color = colors.inkSubtle)
+                }
+            },
+        )
+    }
+
+    if (editGsbKeyDialog) {
+        AlertDialog(
+            onDismissRequest = { editGsbKeyDialog = false },
+            containerColor = colors.bg2,
+            titleContentColor = colors.ink,
+            textContentColor = colors.inkSubtle,
+            title = { Text("مفتاح Google Safe Browsing (اختياري)") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "لا يتضمن الكود أي مفتاح مدمج. يمكنك إدخال مفتاحك الشخصي اختياريًا لتفعيل استعلام بصمات التجزئة (4-byte SHA-256 hash-prefix) دون كشف الرابط، أو تركه فارغًا للاعتماد على قوائم URLhaus والمحرك المحلي.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.softBg)
+                            .border(1.dp, colors.softBorder, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                    ) {
+                        if (gsbDraft.isEmpty()) {
+                            Text(
+                                text = "أدخل مفتاح API اختياري أو اتركه فارغًا…",
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = LinkGuardMono),
+                                color = colors.inkMuted,
+                            )
+                        }
+                        BasicTextField(
+                            value = gsbDraft,
+                            onValueChange = { gsbDraft = it },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                color = colors.ink,
+                                fontFamily = LinkGuardMono,
+                                textDirection = TextDirection.Ltr,
+                            ),
+                            cursorBrush = SolidColor(Palette.Gold),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onUpdateSafeBrowsingKey(gsbDraft.trim())
+                    editGsbKeyDialog = false
+                }) {
+                    Text("حفظ على جهازي", color = colors.goldText)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    gsbDraft = ""
+                    onUpdateSafeBrowsingKey("")
+                    editGsbKeyDialog = false
+                }) {
+                    Text("مسح المفتاح", color = Palette.DangerBright)
+                }
+            },
+        )
     }
 }
 
@@ -253,257 +403,152 @@ private fun UpdateCard(
     onCheck: () -> Unit,
     onDownload: (UpdateState.Available) -> Unit,
     onInstall: (String) -> Unit,
-    onPermission: () -> Unit,
-    onDismiss: () -> Unit,
 ) {
-    val palette = LocalLinkGuardPalette.current
+    val colors = LG.colors
+    val context = LocalContext.current
+
     GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        glow = if (state is UpdateState.Available) GoldPrimary else null,
-        glowAlpha = 0.18f,
-        padding = PaddingValues(18.dp),
+        shape = RoundedCornerShape(22.dp),
+        padding = PaddingValues(16.dp),
     ) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(GoldPrimary.copy(alpha = 0.14f))
-                        .border(1.dp, GoldPrimary.copy(alpha = 0.34f), RoundedCornerShape(13.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = LgIcons.Download,
-                        contentDescription = null,
-                        tint = palette.goldIcon,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                GitBuildRowIcon(icon = LgIcons.Download, golden = true)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "التحديثات الفورية (OTA)",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = palette.ink,
+                        text = "التحقق من إصدار جديد عبر GitHub",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = colors.ink,
                     )
                     Text(
-                        text = "الإصدار الحالي ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.inkTertiary,
-                        fontFamily = FontFamily.Monospace,
+                        text = "الإصدار المثبّت: v${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = LinkGuardMono,
+                            fontSize = 12.sp,
+                        ),
+                        color = colors.inkSubtle,
                     )
                 }
-                GlassActionButton(
-                    text = when (state) {
-                        UpdateState.Checking -> "…"
-                        else -> "تحقق"
-                    },
-                    icon = LgIcons.Radar,
-                    height = 38.dp,
-                    enabled = state !is UpdateState.Checking && state !is UpdateState.Downloading,
-                    onClick = onCheck,
+                GitBuildStatusBadge(
+                    label = "OTA",
+                    tone = GitBuildBadgeTone.GOLD,
                 )
             }
-
-            Spacer(Modifier.height(12.dp))
-            HairlineDivider(modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(10.dp))
 
             when (state) {
-                is UpdateState.Idle -> Text(
-                    text = "تحقّق من توفر إصدار جديد وتنزيله وتثبيته مباشرة من داخل التطبيق.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.inkSecondary,
-                )
-                is UpdateState.Checking -> Text(
-                    text = "جارٍ التحقق من آخر إصدار…",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = palette.goldText,
-                )
-                is UpdateState.UpToDate -> Text(
-                    text = "أنت تستخدم أحدث إصدار متاح.",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = SafeGreen,
-                )
-                is UpdateState.Available -> Column {
-                    Text(
-                        text = "يتوفر إصدار جديد ${state.versionName}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = palette.goldText,
-                    )
-                    if (state.notes.isNotBlank()) {
-                        Text(
-                            text = state.notes,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = palette.inkSecondary,
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    NeonScanButton(
-                        text = "تنزيل وتثبيت التحديث",
-                        icon = LgIcons.Download,
-                        onClick = { onDownload(state) },
-                    )
-                }
-                is UpdateState.Downloading -> Column {
-                    Text(
-                        text = "جارٍ تنزيل التحديث… ${state.progress}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.goldText,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(palette.track),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(state.progress / 100f)
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(GoldActionBrush),
-                        )
-                    }
-                }
-                is UpdateState.ReadyToInstall -> NeonScanButton(
-                    text = "تثبيت التحديث الآن",
-                    icon = LgIcons.Check,
-                    onClick = { onInstall(state.apkPath) },
-                )
-                is UpdateState.NeedsInstallPermission -> Column {
-                    Text(
-                        text = "يلزم السماح بتثبيت التطبيقات من هذا المصدر لإكمال التحديث.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.goldText,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GlassActionButton(
-                            text = "فتح الإعدادات",
-                            accent = GoldLight,
-                            modifier = Modifier.weight(1f),
-                            onClick = onPermission,
-                        )
-                        GlassActionButton(
-                            text = "تثبيت",
-                            accent = SafeGreen,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onInstall(state.apkPath) },
-                        )
-                    }
-                }
-                is UpdateState.Failed -> Column {
-                    Text(
-                        text = state.message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = CriticalRed,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    GlassActionButton(
-                        text = "إغلاق",
+                UpdateState.Idle -> {
+                    GhostButton(
+                        text = "فحص وجود تحديث الآن",
+                        goldenTint = true,
+                        onClick = onCheck,
+                        leading = {
+                            Icon(
+                                imageVector = LgIcons.Download,
+                                contentDescription = null,
+                                tint = colors.goldText,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = onDismiss,
                     )
+                }
+                UpdateState.Checking -> {
+                    Text("جارٍ التحقق من أحدث إصدار على GitHub…", style = MaterialTheme.typography.bodySmall, color = colors.inkSubtle)
+                    LinearProgressIndicator(
+                        color = Palette.GoldLight,
+                        trackColor = colors.track,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                UpdateState.UpToDate -> {
+                    Text(
+                        text = "أنت على أحدث إصدار متوفر (${BuildConfig.VERSION_NAME}).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (colors.isDark) Palette.Safe else Palette.SafeDeep,
+                    )
+                    GhostButton(text = "إعادة التحقق", onClick = onCheck, modifier = Modifier.fillMaxWidth())
+                }
+                is UpdateState.Available -> {
+                    GlassSoftCard(shape = RoundedCornerShape(14.dp), padding = PaddingValues(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "يتوفر الإصدار v${state.versionName}",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = colors.goldText,
+                            )
+                            if (state.notes.isNotBlank()) {
+                                Text(
+                                    text = state.notes,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.inkSubtle,
+                                )
+                            }
+                        }
+                    }
+                    NeonButton(
+                        text = "تنزيل التحديث وتثبيته",
+                        onClick = { onDownload(state) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                is UpdateState.Downloading -> {
+                    Text("جارٍ تنزيل حزمة التحديث… ${state.progress}%", style = MaterialTheme.typography.bodySmall, color = colors.inkSubtle)
+                    LinearProgressIndicator(
+                        progress = { (state.progress / 100f).coerceIn(0f, 1f) },
+                        color = Palette.GoldLight,
+                        trackColor = colors.track,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                is UpdateState.ReadyToInstall -> {
+                    val canInstall = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        context.packageManager.canRequestPackageInstalls()
+                    } else true
+                    if (!canInstall) {
+                        NeonButton(
+                            text = "منح إذن تثبيت التحديث",
+                            onClick = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    val i = Intent(
+                                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        Uri.parse("package:${context.packageName}"),
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    runCatching { context.startActivity(i) }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        NeonButton(
+                            text = "تثبيت التحديث الآن",
+                            onClick = { onInstall(state.apkPath) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                is UpdateState.NeedsInstallPermission -> {
+                    NeonButton(
+                        text = "منح إذن تثبيت التحديث",
+                        onClick = {
+                            val i = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            runCatching { context.startActivity(i) }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                is UpdateState.Failed -> {
+                    Text(state.message, style = MaterialTheme.typography.bodySmall, color = Palette.DangerBright)
+                    GhostButton(text = "إعادة المحاولة", onClick = onCheck, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun GroupLabel(text: String, icon: ImageVector) {
-    val palette = LocalLinkGuardPalette.current
-    Row(
-        modifier = Modifier.padding(top = 4.dp, start = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, tint = palette.goldIcon, modifier = Modifier.size(13.dp))
-        Spacer(Modifier.width(7.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = palette.goldText,
-        )
-    }
-}
-
-@Composable
-private fun SettingsCard(content: @Composable () -> Unit) {
-    GlassCard(
-        modifier = Modifier.fillMaxWidth(),
-        padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        Column { content() }
-    }
-}
-
-@Composable
-private fun SettingRow(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val palette = LocalLinkGuardPalette.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(GoldPrimary.copy(alpha = if (checked) 0.16f else 0.08f))
-                .border(
-                    1.dp,
-                    GoldPrimary.copy(alpha = if (checked) 0.36f else 0.18f),
-                    RoundedCornerShape(13.dp),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (checked) palette.goldIcon else palette.inkTertiary,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = palette.ink,
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.inkSecondary,
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = GoldPrimary,
-                checkedBorderColor = GoldLight,
-                uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = palette.track,
-                uncheckedBorderColor = GoldPrimary.copy(alpha = 0.28f),
-            ),
-        )
     }
 }

@@ -1,7 +1,7 @@
 /**
  * LinkGuard Premium live preview — screen logic.
  * Mirrors the redesigned Golden & Dark Glass Compose screens (Home / Report / History / Settings / Guard)
- * with strictly zero blue and zero AI mentions. Every score comes from the real 6-layer engine.
+ * with a golden palette. Every score comes from the 6-layer engine.
  */
 (function () {
   'use strict';

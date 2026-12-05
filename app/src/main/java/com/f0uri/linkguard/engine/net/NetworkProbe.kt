@@ -62,6 +62,8 @@ data class HostProbe(
     val contentType: String? = null,
     val contentLength: Long? = null,
     val redirectsToLogin: Boolean = false,
+    val hasCredentialForm: Boolean = false,
+    val bodySnippet: String? = null,
     val errorMessage: String? = null,
     val latencyMs: Long = 0L,
 )

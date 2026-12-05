@@ -5,6 +5,7 @@ import com.f0uri.linkguard.data.HistoryStore
 import com.f0uri.linkguard.data.OtaUpdater
 import com.f0uri.linkguard.data.SettingsStore
 import com.f0uri.linkguard.engine.ScanEngine
+import com.f0uri.linkguard.engine.net.OnlineReputationClient
 import com.f0uri.linkguard.engine.net.PlatformNetworkProbe
 
 /**
@@ -22,10 +23,17 @@ class LinkGuardApp : Application() {
 
     private val probe by lazy { PlatformNetworkProbe() }
 
+    private val reputationClient by lazy {
+        OnlineReputationClient(
+            cacheDir = cacheDir,
+            safeBrowsingApiKeyProvider = { settings.settings.value.safeBrowsingApiKey },
+        )
+    }
+
     /** Structural layers only; no socket is opened for this engine. */
     val offlineEngine by lazy { ScanEngine(com.f0uri.linkguard.engine.net.OfflineProbe) }
 
-    val onlineEngine by lazy { ScanEngine(probe) }
+    val onlineEngine by lazy { ScanEngine(probe = probe, reputationSource = reputationClient) }
 
     fun engineFor(allowNetwork: Boolean): ScanEngine = if (allowNetwork) onlineEngine else offlineEngine
 

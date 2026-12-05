@@ -217,19 +217,20 @@ object SslAnalyzer {
     }
 }
 
-/** Layer 6 — local reputation signals; the extension point for remote feeds later. */
+/** Layer 6 — local + online reputation signals (privacy-preserving feeds/hash-prefix + opt-in full-URL). */
 object ReputationAnalyzer {
 
-    /** A pluggable external reputation source. Never called without explicit consent. */
+    /** A pluggable online reputation source. Full URLs are never sent unless [allowFullUrl] is true. */
     interface ReputationSource {
         val name: String
-        suspend fun lookup(url: String): ReputationVerdict
+        suspend fun lookup(url: String, allowFullUrl: Boolean = false): ReputationVerdict?
     }
 
     data class ReputationVerdict(
         val knownBad: Boolean,
         val score: Int,
         val note: String,
+        val privacyPreserved: Boolean = true,
     )
 
     data class Result(
@@ -248,6 +249,15 @@ object ReputationAnalyzer {
         var external = false
         val domain = DomainAnalyzer.registrableDomain(parsed.hostLower)
 
+        if (domain.isNotEmpty() && domain.lowercase() in Heuristics.KNOWN_SCAM_DOMAINS) {
+            findings += Finding(
+                "نطاق مسجّل في حملات تصيّد ونصب",
+                "النطاق «$domain» مرصود في حملات إعلانات وظائف وعروض وهمية لسرقة الحسابات.",
+                Severity.CRITICAL,
+            )
+            risk += 78
+        }
+
         // Local blocklist of hosting patterns that abuse links.
         if (domain.lowercase() in Heuristics.URL_SHORTENERS) {
             findings += Finding(
@@ -256,6 +266,15 @@ object ReputationAnalyzer {
                 Severity.MEDIUM,
             )
             risk += 20
+        }
+
+        if (DomainAnalyzer.isFreeHosting(domain)) {
+            findings += Finding(
+                "استضافة مجانية",
+                "الصفحات المستضافة مجانًا تُستغل بكثرة لنشر نماذج التصيّد السريعة.",
+                Severity.MEDIUM,
+            )
+            risk += 12
         }
 
         if (probe != null) {
@@ -286,6 +305,14 @@ object ReputationAnalyzer {
                     )
                     risk += 10
                 }
+                if (probe.hasCredentialForm && DomainAnalyzer.brandMatches(parsed.hostLower).none { it.kind == DomainAnalyzer.MatchKind.EXACT_TRUSTED }) {
+                    findings += Finding(
+                        "نموذج سرقة بيانات اعتماد في الصفحة",
+                        "تحتوي الصفحة المستهدفة على حقول بريد إلكتروني وكلمة مرور لجمع بيانات الدخول على نطاق غير رسمي.",
+                        Severity.CRITICAL,
+                    )
+                    risk += 52
+                }
             } else {
                 findings += Finding(
                     "الموقع غير متاح",
@@ -296,9 +323,9 @@ object ReputationAnalyzer {
         }
 
         if (externalVerdict != null) {
-            external = true
+            external = !externalVerdict.privacyPreserved
             findings += Finding(
-                if (externalVerdict.knownBad) "سمعة سيئة في خدمة خارجية" else "سمعة مقبولة في خدمة خارجية",
+                if (externalVerdict.knownBad) "تهديد مرصود في قواعد السمعة" else "فحص السمعة عبر الإنترنت سليم",
                 externalVerdict.note,
                 if (externalVerdict.knownBad) Severity.CRITICAL else Severity.INFO,
             )
@@ -306,7 +333,7 @@ object ReputationAnalyzer {
         } else {
             findings += Finding(
                 "فحص السمعة محلي فقط",
-                "لم تُرسل بياناتك إلى أي خدمة خارجية. يمكن تفعيل فحص السمعة العالمي بموافقتك فقط.",
+                "لم تُرسل بياناتك إلى أي خدمة خارجية. يعمل المحرك المحلي بالكامل دون إنترنت أو مفتاح.",
                 Severity.INFO,
             )
         }

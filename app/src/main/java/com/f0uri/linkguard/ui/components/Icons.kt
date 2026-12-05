@@ -375,6 +375,38 @@ object LgIcons {
         lineTo(17.2f, 6.8f)
     }
 
+    val Bell: ImageVector = strokeIcon("Bell") {
+        moveTo(6.0f, 8.0f)
+        curveTo(6.0f, 4.7f, 8.7f, 2.0f, 12.0f, 2.0f)
+        curveTo(15.3f, 2.0f, 18.0f, 4.7f, 18.0f, 8.0f)
+        curveTo(18.0f, 15.0f, 21.0f, 17.0f, 21.0f, 17.0f)
+        lineTo(3.0f, 17.0f)
+        curveTo(3.0f, 17.0f, 6.0f, 15.0f, 6.0f, 8.0f)
+        close()
+        moveTo(10.3f, 20.5f)
+        curveTo(10.8f, 21.4f, 11.4f, 21.8f, 12.0f, 21.8f)
+        curveTo(12.6f, 21.8f, 13.2f, 21.4f, 13.7f, 20.5f)
+    }
+
+    val Key: ImageVector = strokeIcon("Key") {
+        moveTo(12.5f, 15.0f)
+        curveTo(12.5f, 17.5f, 10.5f, 19.5f, 8.0f, 19.5f)
+        curveTo(5.5f, 19.5f, 3.5f, 17.5f, 3.5f, 15.0f)
+        curveTo(3.5f, 12.5f, 5.5f, 10.5f, 8.0f, 10.5f)
+        curveTo(10.5f, 10.5f, 12.5f, 12.5f, 12.5f, 15.0f)
+        close()
+        moveTo(11.2f, 11.8f)
+        lineTo(19.5f, 3.5f)
+        moveTo(16.0f, 5.0f)
+        lineTo(19.0f, 8.0f)
+    }
+
+    val ChevronLeft: ImageVector = strokeIcon("ChevronLeft") {
+        moveTo(15.0f, 6.0f)
+        lineTo(9.0f, 12.0f)
+        lineTo(15.0f, 18.0f)
+    }
+
     fun forLayer(layer: LayerId): ImageVector = when (layer) {
         LayerId.URL_ANALYSIS -> Link
         LayerId.DOMAIN_CHECK -> Globe
