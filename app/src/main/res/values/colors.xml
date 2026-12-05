@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="midnight_navy">#060B18</color>
+    <color name="midnight_surface">#0B1424</color>
+    <color name="emerald_neon">#2BFFA6</color>
+    <color name="emerald_deep">#00B37A</color>
+    <color name="ice_blue">#5EB8FF</color>
+    <color name="icu_red">#FF4D6D</color>
+    <color name="amber_warn">#FFB648</color>
+    <color name="text_primary">#EAF1FF</color>
+    <color name="text_secondary">#8FA3C0</color>
+    <color name="ic_launcher_background">#060B18</color>
+</resources>
