@@ -70,10 +70,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk \
-             "dist/linkguard-${{ steps.version.outputs.name }}.apk"
-          gh release create "v${{ steps.version.outputs.name }}" \
-            "dist/linkguard-${{ steps.version.outputs.name }}.apk" \
-            --title "LinkGuard v${{ steps.version.outputs.name }}" \
-            --notes "إصدار LinkGuard v${{ steps.version.outputs.name }}. يعرض التطبيق التحديث تلقائيًا ويسمح بتثبيته من داخله." \
-            --generate-notes || true
+          find app/build/outputs/apk/release -name "*.apk" | head -1 | xargs -I{} cp "{}" "dist/LinkGuard.apk"
+          if gh release view "v${{ steps.version.outputs.name }}" >/dev/null 2>&1; then
+            gh release upload "v${{ steps.version.outputs.name }}" "dist/LinkGuard.apk" --clobber
+          else
+            gh release create "v${{ steps.version.outputs.name }}" \
+              "dist/LinkGuard.apk" \
+              --target "${{ github.sha }}" \
+              --title "LinkGuard v${{ steps.version.outputs.name }}" \
+              --notes "إصدار LinkGuard Premium v${{ steps.version.outputs.name }} بالتصميم الذهبي والزجاجي الداكن والأيقونة الذهبية الجديدة." \
+              --generate-notes
+          fi
