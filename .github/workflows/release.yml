@@ -1,0 +1,79 @@
+name: Release APK
+
+# Publishing a GitHub release is what the in-app OTA updater reads.
+# Push a tag like v1.2.0 (or run the workflow manually) to publish.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. 1.2.0"
+        required: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0 platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Resolve version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            NAME="${{ github.event.inputs.version }}"
+          else
+            NAME="${GITHUB_REF_NAME#v}"
+          fi
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$NAME"
+          PATCH=${PATCH:-0}
+          MINOR=${MINOR:-0}
+          CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed release
+        env:
+          LINKGUARD_KEYSTORE_BASE64: ${{ secrets.LINKGUARD_KEYSTORE_BASE64 }}
+          LINKGUARD_KEYSTORE_PASSWORD: ${{ secrets.LINKGUARD_KEYSTORE_PASSWORD }}
+          LINKGUARD_KEY_ALIAS: ${{ secrets.LINKGUARD_KEY_ALIAS }}
+          LINKGUARD_KEY_PASSWORD: ${{ secrets.LINKGUARD_KEY_PASSWORD }}
+        run: |
+          if [ -n "$LINKGUARD_KEYSTORE_BASE64" ]; then
+            echo "$LINKGUARD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/linkguard.jks"
+            export LINKGUARD_KEYSTORE_PATH="$RUNNER_TEMP/linkguard.jks"
+          fi
+          ./gradlew --no-daemon :app:assembleRelease \
+            -PversionCode=${{ steps.version.outputs.code }} \
+            -PversionName=${{ steps.version.outputs.name }}
+
+      - name: Rename and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk \
+             "dist/linkguard-${{ steps.version.outputs.name }}.apk"
+          gh release create "v${{ steps.version.outputs.name }}" \
+            "dist/linkguard-${{ steps.version.outputs.name }}.apk" \
+            --title "LinkGuard v${{ steps.version.outputs.name }}" \
+            --notes "إصدار LinkGuard v${{ steps.version.outputs.name }}. يعرض التطبيق التحديث تلقائيًا ويسمح بتثبيته من داخله." \
+            --generate-notes || true
