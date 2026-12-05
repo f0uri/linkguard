@@ -16,7 +16,7 @@ try {
   ({ Resvg } = require('/tmp/shot-gen/node_modules/@resvg/resvg-js'));
 }
 
-const ROOT = '/home/user/linkguard';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT_DIR = path.join(ROOT, 'docs/screenshots');
 const ICON_B64 = fs.readFileSync(path.join(ROOT, 'preview/icon.png')).toString('base64');
 
@@ -49,6 +49,7 @@ function escRtl(s) {
 
 const ICONS = {
   shield: `<path d="M12 2.8l7.2 2.9v5.7c0 4.8-3.2 8.8-7.2 10-4-1.2-7.2-5.2-7.2-10V5.7z"/>`,
+  bell: `<path d="M6 17h12l-1.4-2.2V10a4.6 4.6 0 0 0-9.2 0v4.8zM10 20h4"/>`,
   shieldCheck: `<path d="M12 2.8l7.2 2.9v5.7c0 4.8-3.2 8.8-7.2 10-4-1.2-7.2-5.2-7.2-10V5.7z"/><path d="M8.8 11.9l2.3 2.3 4.3-4.8"/>`,
   report: `<path d="M7 3.6h7.2L18.6 8v11.2c0 .8-.6 1.4-1.4 1.4H7c-.8 0-1.4-.6-1.4-1.4V5c0-.8.6-1.4 1.4-1.4z"/><path d="M14 3.8v4.4h4.4M8.8 12.4h6.6M8.8 16.2h4.6"/>`,
   history: `<path d="M3.6 12a8.4 8.4 0 1 0 2.6-6.1M3.6 8.4V12h3.6M12 8.4v3.8l2.8 1.6"/>`,
@@ -99,7 +100,8 @@ function commonDefs() {
     </radialGradient>
     <linearGradient id="goldBtn" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#E9BE5A"/>
-      <stop offset="100%" stop-color="#C9962E"/>
+      <stop offset="60%" stop-color="#C9962E"/>
+      <stop offset="100%" stop-color="#B4831F"/>
     </linearGradient>
     <linearGradient id="secBtn" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#E9BE5A" stop-opacity="0.16"/>
@@ -160,14 +162,14 @@ function topChrome(showTopBar = true) {
     </g>`;
   if (!showTopBar) return status;
   return status + `
-    <!-- Persistent QRMaster-style Top App Bar (Uncropped Icon) -->
-    <rect x="332" y="50" width="44" height="44" rx="12" fill="#FFFFFF" stroke="rgba(233,190,90,0.52)" stroke-width="1"/>
+    <!-- GitBuild-style app bar -->
+    <rect x="332" y="50" width="44" height="44" rx="15" fill="url(#goldBtn)" stroke="rgba(255,255,255,.25)"/>
     <image href="data:image/png;base64,${ICON_B64}" x="332" y="50" width="44" height="44" preserveAspectRatio="xMidYMid meet" clip-path="url(#topIconClip)"/>
-    <text x="320" y="68" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="18" fill="#E9BE5A">LinkGuard</text>
-    <text x="320" y="85" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="400" font-size="9.6" fill="#B3A68E">${esc('\u200F\u202Bفاحص الروابط · \u2066Scan. Detect. Stay Safe.\u2069\u202C\u200F')}</text>
-    <rect x="24" y="52" width="40" height="40" rx="13" fill="url(#secBtn)" stroke="rgba(233,190,90,0.34)" stroke-width="1"/>
-    ${iconSvg('moon', 34.5, 62.5, 19, '#E9BE5A')}
-    <line x1="8" y1="104" x2="${W - 8}" y2="104" stroke="rgba(233,190,90,0.15)" stroke-width="1"/>`;
+    <text x="320" y="68" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="15.5" fill="#EEF2F6">LinkGuard</text>
+    <circle cx="316" cy="82" r="3" fill="#E9BE5A"/>
+    <text x="307" y="86" text-anchor="end" font-family="IBM Plex Sans Arabic" font-size="11" fill="#E9BE5A">${escRtl('الحماية نشطة · 6 طبقات فحص')}</text>
+    <rect x="24" y="50" width="44" height="44" rx="15" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.11)"/>
+    ${iconSvg('bell', 36, 62, 20, '#9AA7B4')}`;
 }
 
 function bottomTabBar(activeTab) {
@@ -187,11 +189,11 @@ function bottomTabBar(activeTab) {
   let itemsSvg = '';
   tabs.forEach((t, idx) => {
     const ix = barX + barW - innerPad - itemW * (idx + 1) - gap * idx;
-    const iy = barY + innerPad;
     const sel = t.id === activeTab;
-    const fg = sel ? '#221802' : '#E9BE5A';
+    const iy = barY + innerPad - (sel ? 4 : 0);
+    const fg = sel ? '#2E2103' : '#8F8676';
     if (sel) {
-      itemsSvg += `<rect x="${ix}" y="${iy}" width="${itemW}" height="${itemH}" rx="25" fill="url(#goldBtn)" stroke="rgba(255,245,218,0.55)" stroke-width="1" filter="url(#goldShadow)"/>`;
+      itemsSvg += `<rect x="${ix}" y="${iy}" width="${itemW}" height="${itemH}" rx="19" fill="url(#goldBtn)" stroke="rgba(255,245,218,0.55)" stroke-width="1" filter="url(#goldShadow)"/>`;
     }
     itemsSvg += iconSvg(t.icon, ix + itemW / 2 - 9.5, iy + 7, 19, fg, sel ? 2.0 : 1.8);
     itemsSvg += `<text x="${ix + itemW / 2}" y="${iy + 42}" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="${sel ? 700 : 600}" font-size="11" fill="${fg}">${escRtl(t.label)}</text>`;
@@ -199,7 +201,7 @@ function bottomTabBar(activeTab) {
 
   return `
     <g filter="url(#cardShadow)">
-      <rect x="${barX}" y="${barY}" width="${barW}" height="${barH}" rx="31" fill="url(#barGlass)" stroke="rgba(233,190,90,0.34)" stroke-width="1"/>
+      <rect x="${barX}" y="${barY}" width="${barW}" height="${barH}" rx="26" fill="url(#barGlass)" stroke="rgba(255,255,255,0.13)" stroke-width="1"/>
       ${itemsSvg}
     </g>`;
 }
@@ -233,69 +235,23 @@ function pill(xRight, y, text, color = '#E9BE5A', bgAlpha = 0.15, wOverride = nu
 // 1. HOME SCREEN
 function renderHome() {
   const body = `
-    <text x="374" y="136" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="22" fill="#F5EFE2">${escRtl('فحص الرابط')}</text>
-    <text x="374" y="156" text-anchor="end" font-family="IBM Plex Sans Arabic" font-size="12" fill="#B3A68E">${escRtl('أدخل الرابط أو الصقه لبدء الفحص الأمني بست طبقات')}</text>
-
-    <!-- Main URL Input Card -->
-    ${glassCard(22, 170, 356, 256, 26, 'rgba(233,190,90,0.42)', '#E9BE5A')}
-    <rect x="332" y="188" width="30" height="30" rx="10" fill="#C9962E" fill-opacity="0.16" stroke="#C9962E" stroke-opacity="0.38"/>
-    ${iconSvg('link', 339.5, 195.5, 15, '#E9BE5A')}
-    <text x="322" y="208" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="600" font-size="15" fill="#F5EFE2">${escRtl('أدخل الرابط للفحص')}</text>
-    <rect x="38" y="191" width="76" height="24" rx="12" fill="#C9962E" fill-opacity="0.16" stroke="#C9962E" stroke-opacity="0.40"/>
-    <circle cx="103" cy="203" r="2.6" fill="#E9BE5A"/>
-    <text x="71" y="207" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="10.5" fill="#E9BE5A">${escRtl('فحص كامل')}</text>
-
-    <!-- URL Input Field -->
-    <rect x="38" y="230" width="324" height="50" rx="15" fill="#FFFFFF" fill-opacity="0.045" stroke="#C9962E" stroke-opacity="0.72" stroke-width="1.2"/>
-    ${iconSvg('search', 336, 247, 16, '#E9BE5A')}
-    <text x="66" y="259" font-family="monospace" font-size="12.5" fill="#F5EFE2">https://www.google.com/search?q=l</text>
-    ${iconSvg('close', 44, 248, 14, '#E9BE5A')}
-
-    <!-- Secondary Buttons Row -->
-    <rect x="150" y="293" width="212" height="44" rx="14" fill="url(#secBtn)" stroke="rgba(233,190,90,0.34)"/>
-    ${iconSvg('clipboard', 302, 307, 16, '#E9BE5A')}
-    <text x="243" y="320" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="13" fill="#E9BE5A">${escRtl('لصق من الحافظة')}</text>
-
-    <rect x="38" y="293" width="102" height="44" rx="14" fill="#FFFFFF" fill-opacity="0.04" stroke="rgba(233,190,90,0.18)"/>
-    ${iconSvg('close', 102, 308, 14, '#B3A68E')}
-    <text x="77" y="320" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="13" fill="#B3A68E">${escRtl('مسح')}</text>
-
-    <!-- Golden Primary CTA ("فحص الآن") -->
-    <rect x="38" y="350" width="324" height="52" rx="18" fill="url(#goldBtn)" stroke="rgba(255,245,218,0.50)" filter="url(#goldShadow)"/>
-    ${iconSvg('shieldCheck', 234, 366, 20, '#221802', 2.1)}
-    <text x="190" y="382" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="16" fill="#221802">${escRtl('فحص الآن')}</text>
-
-    <text x="200" y="417" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-size="10.5" fill="#837863">${escRtl('لن يُرسل الرابط خارج جهازك دون موافقتك')}</text>
-
-    <!-- 2-Column Stats: Protection Gauge (Right) + 6-Layer Engine (Left) -->
-    ${glassCard(206, 440, 172, 152, 24)}
-    <text x="292" y="463" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="500" font-size="12" fill="#B3A68E">${escRtl('مستوى الحماية')}</text>
-    <circle cx="292" cy="516" r="32" fill="none" stroke="rgba(233,190,90,0.16)" stroke-width="7" stroke-linecap="round" stroke-dasharray="150.8 201" transform="rotate(135 292 516)"/>
-    <circle cx="292" cy="516" r="32" fill="none" stroke="url(#goldBtn)" stroke-width="7" stroke-linecap="round" stroke-dasharray="128 201" transform="rotate(135 292 516)"/>
-    <text x="292" y="518" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="19" fill="#F5EFE2">85%</text>
-    <text x="292" y="533" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-size="9.8" fill="#B3A68E">${escRtl('3 فحوصات')}</text>
-    <text x="292" y="576" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="600" font-size="11" fill="#2ECC71">${escRtl('حماية جيدة')}</text>
-
-    ${glassCard(22, 440, 172, 152, 24)}
-    <text x="108" y="463" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="500" font-size="12" fill="#B3A68E">${escRtl('محرك الفحص')}</text>
-    <text x="108" y="506" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="34" fill="#E9BE5A">6</text>
-    <text x="108" y="527" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-size="11.5" fill="#F5EFE2">${escRtl('طبقات فحص متتابعة')}</text>
-    <line x1="42" y1="546" x2="174" y2="546" stroke="rgba(233,190,90,0.18)" stroke-width="1"/>
-    ${iconSvg('shieldCheck', 148, 560, 13, '#E9BE5A')}
-    <text x="98" y="571" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-size="11" fill="#B3A68E">${escRtl('تهديد واحد محجوب')}</text>
-
-    <!-- Recent Scans Section -->
-    <text x="374" y="618" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="16.5" fill="#F5EFE2">${escRtl('آخر عمليات الفحص')}</text>
-    <text x="374" y="635" text-anchor="end" font-family="IBM Plex Sans Arabic" font-size="11.5" fill="#B3A68E">${escRtl('محفوظة محليًا على جهازك فقط')}</text>
-    <text x="28" y="624" text-anchor="start" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="12" fill="#E9BE5A">${escRtl('عرض الكل')}</text>
-
-    <!-- Recent Row -->
-    ${glassCard(22, 648, 356, 66, 20)}
-    <rect x="326" y="661" width="38" height="38" rx="12" fill="#2ECC71" fill-opacity="0.14" stroke="#2ECC71" stroke-opacity="0.34"/>
-    ${iconSvg('shieldCheck', 336, 671, 18, '#2ECC71')}
-    <text x="314" y="677" text-anchor="end" font-family="monospace" font-weight="600" font-size="13" fill="#F5EFE2">google.com</text>
-    <text x="314" y="696" text-anchor="end" font-family="IBM Plex Sans Arabic" font-size="11" fill="#B3A68E">${escRtl('آمن · 5 ديسمبر 2026 — 12:00')}</text>
-    ${pill(74, 669, '0', '#2ECC71', 0.16, 40, false)}
+    <text x="374" y="132" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="16" fill="#EEF2F6">${escRtl('فحص رابط جديد')}</text>
+    <text x="26" y="132" text-anchor="start" font-family="IBM Plex Sans Arabic" font-size="10" fill="#9AA7B4">${escRtl('محلي + فحص السمعة')}</text>
+    ${glassCard(22, 146, 356, 203, 24, 'rgba(255,255,255,.14)')}
+    <rect x="38" y="162" width="324" height="46" rx="16" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.11)"/>
+    ${iconSvg('link', 50, 175, 19, '#E9BE5A')}
+    <text x="80" y="190" font-family="IBM Plex Mono" font-size="13" fill="#8B97A1">https://example.com/path</text>
+    <rect x="38" y="220" width="324" height="54" rx="18" fill="url(#goldBtn)"/>
+    ${iconSvg('radar', 235, 237, 18, '#2E2103')}
+    <text x="185" y="254" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="15" fill="#2E2103">${escRtl('افحص الرابط الآن')}</text>
+    <rect x="202" y="286" width="160" height="46" rx="15" fill="rgba(201,150,46,.10)" stroke="rgba(201,150,46,.38)"/>
+    <text x="282" y="315" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="600" font-size="12" fill="#E9BE5A">${escRtl('لصق من الحافظة')}</text>
+    <rect x="38" y="286" width="154" height="46" rx="15" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.11)"/>
+    <text x="115" y="315" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-size="12" fill="#EEF2F6">${escRtl('درع المتصفح')}</text>
+    ${[0,1,2].map((i) => `<rect x="${22+i*121}" y="364" width="114" height="66" rx="18" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.11)"/><text x="${79+i*121}" y="389" text-anchor="middle" font-family="IBM Plex Mono" font-weight="700" font-size="16" fill="${i===1?'#4ADE80':'#E9BE5A'}">0</text><text x="${79+i*121}" y="411" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-size="10" fill="#9AA7B4">${escRtl(['تهديدات مرصودة','روابط سليمة','إجمالي الفحوص'][i])}</text>`).join('')}
+    <text x="374" y="458" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="16" fill="#EEF2F6">${escRtl('جرّب الفحص العملي')}</text>
+    ${glassCard(22, 470, 356, 223, 22, 'rgba(255,255,255,.14)')}
+    ${[['حملة عروض وهمية (khtiom)','khtiomlimited.net'],['انتحال PayPal','secure-paypal-verify.tk'],['موقع آمن (Google)','google.com']].map((v,i)=>`<rect x="326" y="${485+i*68}" width="38" height="38" rx="12" fill="rgba(201,150,46,.13)" stroke="rgba(201,150,46,.32)"/>${iconSvg(i===2?'check':'radar',336,495+i*68,18,i===2?'#E9BE5A':'#F85149')}<text x="314" y="${501+i*68}" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="600" font-size="13" fill="#EEF2F6">${escRtl(v[0])}</text><text x="314" y="${520+i*68}" text-anchor="end" font-family="IBM Plex Mono" font-size="10" fill="#9AA7B4">${esc(v[1])}</text>${i<2?`<line x1="38" y1="${546+i*68}" x2="362" y2="${546+i*68}" stroke="rgba(255,255,255,.08)"/>`:''}`).join('')}
   `;
   return phoneShell(body, 'home', true);
 }
@@ -524,57 +480,30 @@ function goldenSwitch(x, y, on) {
 
 function renderSettingsShot() {
   const rows = [
-    { icon: 'bolt', title: 'الفحص الشبكي', desc: 'تتبع إعادة التوجيه وفحص شهادة SSL وسمعة الموقع', on: true },
-    { icon: 'globe', title: 'خدمات السمعة الخارجية', desc: 'معطّل افتراضيًا ولا يعمل إلا بموافقتك الصريحة', on: false },
-    { icon: 'radar', title: 'حماية التصفح', desc: 'فحص الروابط قبل فتحها وعرض تحذير عند الاشتباه', on: true },
-    { icon: 'warning', title: 'تحذير للروابط الخطرة فقط', desc: 'إظهار التحذير عند الخطورة العالية أو الحرجة فقط', on: true },
+    { icon:'shield', title:'فحص السمعة عبر الإنترنت', desc:'قوائم التهديدات وبصمات التجزئة', on:true },
+    { icon:'globe', title:'الاتصال المباشر بالرابط أثناء الفحص', desc:'يتطلب موافقتك الصريحة', on:false },
+    { icon:'lock', title:'مفتاح Google Safe Browsing (اختياري)', desc:'غير مضاف — يعمل الفحص المحلي بدونه', badge:'إضافة' },
+    { icon:'globe', title:'إرسال الرابط الكامل لفحص URLhaus', desc:'معطّل حتى موافقتك الصريحة', on:false },
   ];
-
-  let rowsSvg = '';
-  rows.forEach((r, idx) => {
-    const ry = 316 + idx * 66;
-    rowsSvg += `
-      ${idx > 0 ? `<line x1="38" y1="${ry - 6}" x2="362" y2="${ry - 6}" stroke="rgba(233,190,90,0.14)"/>` : ''}
-      <rect x="324" y="${ry + 4}" width="38" height="38" rx="12" fill="#C9962E" fill-opacity="${r.on ? 0.16 : 0.07}" stroke="#C9962E" stroke-opacity="${r.on ? 0.38 : 0.20}"/>
-      ${iconSvg(r.icon, 334, ry + 14, 18, r.on ? '#E9BE5A' : '#837863')}
-      <text x="312" y="${ry + 20}" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="600" font-size="14" fill="#F5EFE2">${escRtl(r.title)}</text>
-      <text x="312" y="${ry + 38}" text-anchor="end" font-family="IBM Plex Sans Arabic" font-size="10.3" fill="#B3A68E">${escRtl(r.desc)}</text>
-      ${goldenSwitch(38, ry + 9, r.on)}
-    `;
-  });
-
+  const rowSvg = rows.map((r,i)=>{ const y=160+i*72; return `
+    ${i?`<line x1="38" y1="${y-5}" x2="362" y2="${y-5}" stroke="rgba(255,255,255,.08)"/>`:''}
+    <rect x="324" y="${y}" width="38" height="38" rx="12" fill="rgba(201,150,46,.13)" stroke="rgba(201,150,46,.32)"/>
+    ${iconSvg(r.icon,334,y+10,18,'#E9BE5A')}
+    <text x="314" y="${y+15}" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="600" font-size="12.5" fill="#EEF2F6">${escRtl(r.title)}</text>
+    <text x="314" y="${y+35}" text-anchor="end" font-family="IBM Plex Sans Arabic" font-size="10" fill="#9AA7B4">${escRtl(r.desc)}</text>
+    ${r.badge?pill(90,y+7,r.badge,'#9AA7B4',.1,52):goldenSwitch(38,y+5,r.on)}`; }).join('');
   const body = `
-    <text x="374" y="136" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="22" fill="#F5EFE2">${escRtl('الإعدادات')}</text>
-    <text x="374" y="156" text-anchor="end" font-family="IBM Plex Sans Arabic" font-size="12" fill="#B3A68E">${escRtl('تخصيص الأمان والخصوصية والمظهر والتحديثات')}</text>
-
-    <!-- OTA Card -->
-    ${glassCard(22, 170, 356, 106, 24, 'rgba(233,190,90,0.40)', '#E9BE5A')}
-    <rect x="324" y="186" width="38" height="38" rx="12" fill="#C9962E" fill-opacity="0.16" stroke="#C9962E" stroke-opacity="0.38"/>
-    ${iconSvg('download', 334, 196, 18, '#E9BE5A')}
-    <text x="312" y="203" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="14.5" fill="#F5EFE2">${escRtl('التحديثات الفورية · OTA')}</text>
-    <text x="312" y="220" text-anchor="end" font-family="IBM Plex Sans Arabic" font-size="10.8" fill="#837863">${escRtl('الإصدار الحالي 1.0.0 — البناء 10000')}</text>
-    <rect x="38" y="187" width="76" height="36" rx="12" fill="url(#secBtn)" stroke="rgba(233,190,90,0.36)"/>
-    ${iconSvg('radar', 90, 197.5, 14, '#E9BE5A')}
-    <text x="64" y="210" text-anchor="middle" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="12.5" fill="#E9BE5A">${escRtl('تحقق')}</text>
-    <line x1="38" y1="236" x2="362" y2="236" stroke="rgba(233,190,90,0.16)"/>
-    <text x="362" y="258" text-anchor="end" font-family="IBM Plex Sans Arabic" font-size="11.2" fill="#B3A68E">${escRtl('تحقّق من توفر إصدار جديد وتنزيله وتثبيته مباشرة من التطبيق')}</text>
-
-    <!-- Group Label -->
-    ${iconSvg('shield', 361, 286, 13, '#E9BE5A')}
-    <text x="355" y="297" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="12" fill="#E9BE5A">${escRtl('الأمان والخصوصية')}</text>
-
-    ${glassCard(22, 306, 356, 274, 24)}
-    ${rowsSvg}
-
-    <!-- Theme Section -->
-    ${iconSvg('moon', 361, 592, 13, '#E9BE5A')}
-    <text x="355" y="603" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="12" fill="#E9BE5A">${escRtl('المظهر')}</text>
-    ${glassCard(22, 612, 356, 70, 22)}
-    <rect x="324" y="628" width="38" height="38" rx="12" fill="#C9962E" fill-opacity="0.16" stroke="#C9962E" stroke-opacity="0.38"/>
-    ${iconSvg('moon', 334, 638, 18, '#E9BE5A')}
-    <text x="312" y="644" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="600" font-size="14" fill="#F5EFE2">${escRtl('الوضع الداكن')}</text>
-    <text x="312" y="662" text-anchor="end" font-family="IBM Plex Sans Arabic" font-size="10.2" fill="#B3A68E">${escRtl('مفعّل — خلفية داكنة فاخرة مع لمسات ذهبية')}</text>
-    ${goldenSwitch(38, 633, true)}
+    <text x="374" y="132" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="16" fill="#EEF2F6">${escRtl('فحص السمعة والخصوصية')}</text>
+    ${glassCard(22,146,356,299,22,'rgba(255,255,255,.14)')}${rowSvg}
+    <text x="374" y="475" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="16" fill="#EEF2F6">${escRtl('درع المتصفح التلقائي')}</text>
+    ${glassCard(22,488,356,145,22,'rgba(255,255,255,.14)')}
+    <rect x="324" y="504" width="38" height="38" rx="12" fill="rgba(201,150,46,.13)" stroke="rgba(201,150,46,.32)"/>${iconSvg('shield',334,514,18,'#E9BE5A')}
+    <text x="314" y="520" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="600" font-size="13" fill="#EEF2F6">${escRtl('تفعيل درع المتصفح')}</text>
+    <text x="314" y="539" text-anchor="end" font-family="IBM Plex Sans Arabic" font-size="10" fill="#9AA7B4">${escRtl('فحص الروابط قبل فتح المتصفح')}</text>${goldenSwitch(38,509,true)}
+    <line x1="38" y1="560" x2="362" y2="560" stroke="rgba(255,255,255,.08)"/>
+    <rect x="324" y="576" width="38" height="38" rx="12" fill="rgba(201,150,46,.13)" stroke="rgba(201,150,46,.32)"/>${iconSvg('radar',334,586,18,'#E9BE5A')}
+    <text x="314" y="592" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="600" font-size="13" fill="#EEF2F6">${escRtl('اعتراض الروابط الخطيرة فقط')}</text>${goldenSwitch(38,581,true)}
+    <text x="374" y="665" text-anchor="end" font-family="IBM Plex Sans Arabic" font-weight="700" font-size="16" fill="#EEF2F6">${escRtl('المظهر والعرض')}</text>
   `;
   return phoneShell(body, 'settings', true);
 }
