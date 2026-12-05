@@ -29,7 +29,7 @@ object LgIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
                 fill = null,
-                block = block,
+                pathBuilder = block,
             )
         }.build()
 

@@ -128,7 +128,7 @@ fun SettingsScreen(
                             icon = LgIcons.Warning,
                             title = "تحذير للروابط الخطرة فقط",
                             description = "إظهار شاشة التحذير عند الخطورة العالية أو الحرجة فقط، دون مقاطعة الروابط المتوسطة.",
-                            checked = settings.guardOnlyDangerous,
+                            checked = settings.guardWarnOnlyDangerous,
                             onCheckedChange = onGuardOnlyDangerousChange,
                         )
                     }

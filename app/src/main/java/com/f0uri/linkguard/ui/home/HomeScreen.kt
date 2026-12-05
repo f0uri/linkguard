@@ -131,7 +131,7 @@ fun HomeScreen(
                     state = state,
                     modifier = Modifier.weight(1f),
                 )
-                LayersCard(modifier = Modifier.weight(1f))
+                LayersCard(state = state, modifier = Modifier.weight(1f))
             }
         }
 
@@ -541,7 +541,7 @@ private fun ProtectionCard(state: ScanUiState, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun LayersCard(modifier: Modifier = Modifier) {
+private fun LayersCard(state: ScanUiState, modifier: Modifier = Modifier) {
     GlassCard(modifier = modifier, padding = PaddingValues(14.dp)) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
