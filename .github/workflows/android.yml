@@ -20,12 +20,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -48,14 +48,16 @@ jobs:
           echo "name=${BASE:-1.0.0}" >> "$GITHUB_OUTPUT"
 
       - name: Unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --stacktrace
+        run: >-
+          ./gradlew --no-daemon --console=plain :app:testDebugUnitTest --stacktrace
+          2>&1 | tee gradle-test.log
 
       - name: Assemble debug APK
         run: >-
           ./gradlew --no-daemon :app:assembleDebug
           -PversionCode=${{ steps.version.outputs.code }}
           -PversionName=${{ steps.version.outputs.name }}
-          --stacktrace
+          --stacktrace 2>&1 | tee gradle-debug.log
 
       - name: Assemble release APK
         env:
@@ -71,7 +73,7 @@ jobs:
           ./gradlew --no-daemon :app:assembleRelease \
             -PversionCode=${{ steps.version.outputs.code }} \
             -PversionName=${{ steps.version.outputs.name }} \
-            --stacktrace
+            --stacktrace 2>&1 | tee gradle-release.log
 
       - name: Collect artifacts
         run: |
@@ -89,10 +91,24 @@ jobs:
           path: artifacts/*.apk
           retention-days: 30
 
+      - name: Report build errors
+        if: failure()
+        run: |
+          shopt -s nullglob
+          for f in gradle-*.log; do
+            echo "### $f" >> "$GITHUB_STEP_SUMMARY"
+            # Compiler errors and Gradle failure reasons, as annotations so they
+            # are visible from the API without downloading the raw log.
+            grep -nE "^e: |^w: .*(deprecat|error)|error:|FAILED|Execution failed for task|What went wrong|Caused by:|> Task .* FAILED|Could not (find|resolve)" "$f"               | head -40 | while IFS= read -r line; do
+                  echo "::error file=$f::$line"
+                done
+          done
+          ls -la app/build/test-results/testDebugUnitTest 2>/dev/null || true
+
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unit-tests-${{ steps.version.outputs.code }}
-          path: app/build/reports/tests/
+          path: app/build/reports/tests/**
           retention-days: 7
